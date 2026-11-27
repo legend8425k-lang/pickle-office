@@ -237,6 +237,29 @@
     padding:0 16px; border-radius:12px; border:0; background:linear-gradient(180deg,#eed294,#cfa459);
     color:#241a06; font-weight:700; font-size:13px; cursor:pointer;
   }
+  /* 멤버 목록 */
+  .listlabel{display:block; font-size:11.5px; color:#8595b5; margin-bottom:8px; letter-spacing:.3px;}
+  #memberList{display:flex; flex-direction:column; gap:7px; margin-bottom:10px;}
+  .mline{
+    display:flex; align-items:center; gap:10px; padding:9px 11px; border-radius:13px;
+    background:rgba(11,17,32,.85); border:1px solid var(--line);
+  }
+  .mline .av{
+    width:28px; height:28px; flex:0 0 auto; border-radius:9px; display:grid; place-items:center;
+    font-size:12px; font-weight:700; color:#cfd9ef; background:linear-gradient(160deg,#2b3a5e,#1b2540);
+    border:1px solid var(--line);
+  }
+  .mline .mi{flex:1; min-width:0;}
+  .mline .nm{font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .mline .st{font-size:11px; color:#8595b5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .mline .del{
+    flex:0 0 auto; padding:7px 12px; border-radius:10px; cursor:pointer; font-size:12px;
+    background:transparent; border:1px solid rgba(255,107,107,.32); color:#ff9b9b;
+  }
+  .mline .keep{flex:0 0 auto; font-size:11px; color:#6f7f9e; padding:0 4px;}
+  .tiny{margin:2px 0 18px; font-size:11.5px; line-height:1.65; color:#7a8aa9;}
+  .addsheet{max-height:90dvh;}
+
   .warn{
     margin-top:6px; padding:12px 13px; border-radius:12px; font-size:12px; line-height:1.65;
     color:#e6cfa4; background:rgba(224,187,120,.08); border:1px solid rgba(224,187,120,.22);
@@ -314,12 +337,7 @@
   </main>
 
   <footer class="composer">
-    <div class="chips" id="chips">
-      <button class="chip gold" data-mention="@피클">@피클</button>
-      <button class="chip" data-mention="@키링">@키링</button>
-      <button class="chip" data-mention="@전체">@전체</button>
-      <button class="chip" id="inviteChip">＋ 피클 합류</button>
-    </div>
+    <div class="chips" id="chips"></div>
     <div class="inputrow">
       <textarea id="input" rows="1" placeholder="비서실에 메시지…" enterkeyhint="send"></textarea>
       <button class="send" id="send" aria-label="전송" disabled>↑</button>
@@ -374,7 +392,7 @@
   <div class="step">
     <div class="n">4</div>
     <div class="body">
-      <b>멤버로 등록</b> — 아래에 이름을 넣으면 이 비서실 명단에 표시됩니다.
+      <b>멤버로 등록</b> — 아래에 이름을 넣으면 상단 멤버 줄과 하단 <code>@멘션</code> 칩에 바로 추가됩니다.
       <div class="addrow" style="margin-top:9px">
         <input id="newMember" placeholder="합류할 피클 이름" />
         <button id="addMember">추가</button>
@@ -394,6 +412,41 @@
     </div>
   </div>
   <button class="dangerbtn" id="leaveRoom">방 코드 다시 입력 (나가기)</button>
+</div>
+
+<!-- ══ 멤버 추가 시트 ══ -->
+<div class="sheet addsheet" id="addSheet">
+  <div class="grab"></div>
+  <h3>새 멤버 추가</h3>
+  <p class="lead">이름과 이니셜을 넣으면 이 비서실 명단과 하단 <b>@멘션</b> 칩에 바로 추가됩니다.</p>
+
+  <div class="field">
+    <label>이름</label>
+    <div class="copyrow">
+      <input id="newName" placeholder="예: Muse AI" autocomplete="off" />
+      <button id="newNameBtn" type="button">추가</button>
+    </div>
+  </div>
+  <div class="field">
+    <label>이니셜 (선택 · 비우면 이름 첫 글자)</label>
+    <div class="copyrow">
+      <input id="newInitial" maxlength="2" placeholder="M" autocomplete="off" />
+    </div>
+  </div>
+  <div class="field">
+    <label>멘션 이름 (선택 · 공백 없는 짧은 말, 예: Muse)</label>
+    <div class="copyrow">
+      <input id="newMention" placeholder="비우면 이름 첫 단어" autocomplete="off" autocapitalize="off" />
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <label class="listlabel">등록된 멤버</label>
+  <div id="memberList"></div>
+  <p class="tiny">피클·키링·Muse AI 같은 기본 멤버는 실수로 지우지 않도록 삭제 버튼을 두지 않았습니다. 직접 추가한 멤버는 확인 후 삭제됩니다.</p>
+
+  <button class="dangerbtn" id="closeAdd" style="border-color:rgba(38,50,78,.9); color:var(--muted)">닫기</button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -503,6 +556,27 @@
     var n = String(name || '?').trim();
     if (!n) return '?';
     return n.length > 2 ? n.slice(0, 1) : n;
+  }
+
+  // 멘션에 쓰는 짧은 이름: 저장된 mention → 없으면 이름 첫 단어 ("Muse AI" → "Muse")
+  function mentionOf(m) {
+    if (m && m.mention) return String(m.mention).trim().replace(/^@+/, '');
+    var n = String((m && m.name) || '').trim();
+    if (!n) return '';
+    return n.split(/\s+/)[0];
+  }
+
+  var CORE_MEMBERS = { pickle: 1, keyring: 1, muse: 1 };   // 기본 멤버: 삭제 버튼 없음
+
+  function sortedMemberKeys() {
+    var keys = Object.keys(membersCache || {}).filter(function (k) { return membersCache[k]; });
+    keys.sort(function (a, b) {
+      var ma = membersCache[a] || {}, mb = membersCache[b] || {};
+      var ca = ma.kind === 'main' ? 0 : 1, cb = mb.kind === 'main' ? 0 : 1;
+      if (ca !== cb) return ca - cb;
+      return (Number(ma.addedAt) || 0) - (Number(mb.addedAt) || 0);
+    });
+    return keys;
   }
 
   /* ── 비밀번호 잠금 ──────────────────────────────────── */
@@ -732,7 +806,7 @@
 
   function renderMembers() {
     var host = $('members');
-    var keys = Object.keys(membersCache || {});
+    var keys = sortedMemberKeys();
     var onlineCount = 0;
     var html = '';
 
@@ -756,10 +830,32 @@
     host.innerHTML = html;
 
     var addBtn = $('memberAdd');
-    if (addBtn) addBtn.addEventListener('click', function () { openSheet(); });
+    if (addBtn) addBtn.addEventListener('click', openAddSheet);
+
+    renderChips();
+    if (addSheet && addSheet.classList.contains('show')) renderAddList();
 
     var eyebrow = document.querySelector('.top .eyebrow');
     if (eyebrow) eyebrow.textContent = 'PICKLE OFFICE · ' + keys.length + '명 · ' + onlineCount + ' 온라인';
+  }
+
+  /* 등록된 멤버 목록대로 하단 @멘션 칩을 그린다(＋ 합류 칩은 항상 마지막) */
+  function renderChips() {
+    var host = $('chips');
+    if (!host) return;
+    var used = {}, html = '';
+    sortedMemberKeys().forEach(function (key) {
+      var m = membersCache[key] || {};
+      var handle = mentionOf(m);
+      if (!handle || used[handle]) return;
+      used[handle] = 1;
+      var cls = (m.kind === 'main') ? 'chip gold' : 'chip';
+      html += '<button type="button" class="' + cls + '" data-mention="@' + esc(handle) + '" title="' +
+        esc(m.name || handle) + '">@' + esc(handle) + '</button>';
+    });
+    html += '<button type="button" class="chip" data-mention="@전체">@전체</button>';
+    html += '<button type="button" class="chip" data-invite="1">＋ 피클 합류</button>';
+    host.innerHTML = html;
   }
 
   /* ── 메시지 ─────────────────────────────────────────── */
@@ -856,19 +952,22 @@
     requestAnimationFrame(function () { tl.scrollTop = tl.scrollHeight; });
   }
 
-  document.querySelectorAll('#chips .chip[data-mention]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var mention = btn.getAttribute('data-mention');
-      input.value = (input.value ? input.value.replace(/\s*$/, ' ') : '') + mention + ' ';
-      input.focus();
-      autosize();
-    });
+  document.querySelector('#chips').addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.chip') : null;
+    if (!btn) return;
+    if (btn.getAttribute('data-invite')) { openSheet(); return; }
+    var mention = btn.getAttribute('data-mention');
+    if (!mention) return;
+    input.value = (input.value ? input.value.replace(/\s*$/, ' ') : '') + mention + ' ';
+    input.focus();
+    autosize();
   });
 
   /* ── 시트 ───────────────────────────────────────────── */
-  var sheet = $('sheet'), backdrop = $('backdrop');
+  var sheet = $('sheet'), backdrop = $('backdrop'), addSheet = $('addSheet');
 
   function openSheet() {
+    closeAddSheet();
     buildSheetInfo();
     backdrop.classList.add('show');
     sheet.classList.add('show');
@@ -878,8 +977,90 @@
     sheet.classList.remove('show');
   }
   $('openSheet').addEventListener('click', openSheet);
-  $('inviteChip').addEventListener('click', openSheet);
-  backdrop.addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', function () { closeSheet(); closeAddSheet(); });
+
+  /* ── 멤버 추가 ──────────────────────────────────────── */
+  function openAddSheet() {
+    closeSheet();
+    renderAddList();
+    backdrop.classList.add('show');
+    addSheet.classList.add('show');
+    setTimeout(function () { try { $('newName').focus(); } catch (e) {} }, 220);
+  }
+  function closeAddSheet() {
+    addSheet.classList.remove('show');
+    backdrop.classList.remove('show');
+  }
+  $('closeAdd').addEventListener('click', closeAddSheet);
+
+  function renderAddList() {
+    var host = $('memberList');
+    if (!host) return;
+    var keys = sortedMemberKeys();
+    if (!keys.length) { host.innerHTML = '<div class="tiny" style="margin:0">아직 등록된 멤버가 없습니다.</div>'; return; }
+    var html = '';
+    keys.forEach(function (key) {
+      var m = membersCache[key] || {};
+      var canDel = !CORE_MEMBERS[key];
+      html += '<div class="mline"><div class="av">' + esc(m.initial || initialOf(m.name)) + '</div>' +
+        '<div class="mi"><div class="nm">' + esc(m.name || '이름 없음') + '</div>' +
+        '<div class="st">@' + esc(mentionOf(m)) + '</div></div>' +
+        (canDel
+          ? '<button type="button" class="del" data-del="' + esc(key) + '">삭제</button>'
+          : '<span class="keep">기본</span>') +
+        '</div>';
+    });
+    host.innerHTML = html;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-del]'), function (b) {
+      b.addEventListener('click', function () {
+        var key = b.getAttribute('data-del');
+        var m = membersCache[key] || {};
+        if (!refMembers) return;
+        if (!window.confirm((m.name || '이 멤버') + ' 님을 명단에서 삭제할까요?')) return;
+        refMembers.child(key).remove().then(function () {
+          toast((m.name || '멤버') + ' 삭제했습니다');
+        }).catch(function () { toast('삭제 실패'); });
+      });
+    });
+  }
+
+  // 실제로 Firebase members/ 에 저장 → listeners가 화면·칩을 다시 그린다
+  function createMember(name, initial, mention) {
+    name = String(name || '').trim();
+    initial = String(initial || '').trim();
+    mention = String(mention || '').trim().replace(/^@+/, '');
+    if (!name) { toast('이름을 입력해 주세요'); return false; }
+    if (!refMembers) { toast('연결을 확인해 주세요'); return false; }
+    var dup = Object.keys(membersCache || {}).some(function (k) {
+      return String((membersCache[k] || {}).name || '').trim() === name;
+    });
+    if (dup) { toast('이미 명단에 있는 이름입니다'); return false; }
+    var handle = mention || name.split(/\s+/)[0];
+    var record = {
+      name: name,
+      initial: initial ? initial.slice(0, 2) : initialOf(name),
+      mention: handle,
+      kind: 'sub',
+      addedAt: Date.now()
+    };
+    var key = 'm' + Date.now().toString(36);
+    refMembers.child(key).set(record).then(function () {
+      toast(name + ' 님을 명단에 추가했습니다');
+    }).catch(function () { toast('추가 실패'); });
+    return true;
+  }
+
+  $('newNameBtn').addEventListener('click', function () {
+    if (createMember($('newName').value, $('newInitial').value, $('newMention').value)) {
+      $('newName').value = ''; $('newInitial').value = ''; $('newMention').value = '';
+      try { $('newName').focus(); } catch (e) {}
+    }
+  });
+  ['newName', 'newInitial', 'newMention'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('newNameBtn').click(); }
+    });
+  });
 
   function baseUrl() {
     return location.origin + location.pathname;
@@ -925,14 +1106,10 @@
   });
 
   $('addMember').addEventListener('click', function () {
-    var name = $('newMember').value.trim();
-    if (!name) { toast('이름을 입력해 주세요'); return; }
-    if (!refMembers) return;
-    var key = 'm' + Date.now().toString(36);
-    refMembers.child(key).set({ name: name, kind: 'sub', addedAt: Date.now() }).then(function () {
-      $('newMember').value = '';
-      toast(name + ' 님을 명단에 추가했습니다');
-    }).catch(function () { toast('추가 실패'); });
+    if (createMember($('newMember').value, '', '')) $('newMember').value = '';
+  });
+  $('newMember').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('addMember').click(); }
   });
 
   $('leaveRoom').addEventListener('click', function () {

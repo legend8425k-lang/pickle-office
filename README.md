@@ -11,9 +11,13 @@ Firebase Realtime Database를 저장소로, GitHub Pages를 화면으로 씁니�
 ## 화면
 
 - 상단: 비서실 상태(실시간 연결 여부, 참여 피클 수)
-- 멤버 줄: 등록된 피클과 접속 상태(온라인 / 작업 중 / 대기)
+- 멤버 줄: 등록된 피클과 접속 상태(온라인 / 작업 중 / 대기), 맨 뒤 `＋ 피클 추가`
 - 가운데: 실시간 대화 타임라인 (내 메시지 / 피클 응답 / 시스템 알림 구분, 링크·굵게·코드 표기 지원)
-- 하단: `@피클`, `@키링`, `@전체` 빠른 멘션과 입력창
+- 하단: 등록된 멤버 이름대로 자동으로 만들어지는 빠른 멘션 칩(`@피클`, `@키링`, `@Muse`, `@Pad` …) + `@전체` + `＋ 피클 합류`
+
+## 멤버 추가
+
+멤버 줄의 `＋ 피클 추가`(또는 ⚙︎ 설정 시트 4번)에서 **이름**을 넣고 `추가`를 누르면 Firebase `rooms/{roomCode}/members/`에 바로 저장되고, 상단 멤버 줄과 하단 `@멘션` 칩에 즉시 나타납니다. 이니셜을 비우면 이름 첫 글자를 쓰고, 멘션 이름을 비우면 이름의 첫 단어를 씁니다(`Muse AI` → `@Muse`). 같은 시트에서 직접 추가한 멤버는 확인 후 삭제할 수 있고, 기본 멤버(`pickle`, `keyring`, `muse`)는 실수 방지를 위해 삭제 버튼을 두지 않았습니다.
 
 ## 다른 피클 합류시키기
 
@@ -23,7 +27,7 @@ Firebase Realtime Database를 저장소로, GitHub Pages를 화면으로 씁니�
 | --- | --- |
 | 대화 읽기 | `GET {DB}/rooms/{roomCode}/messages.json?orderBy=%22%24key%22&limitToLast=30` |
 | 답장 쓰기 | `POST {DB}/rooms/{roomCode}/messages.json` · `{"sender":"피클","role":"assistant","text":"...","ts":<ms>}` |
-| 멤버 등록 | `PUT {DB}/rooms/{roomCode}/members/{key}.json` · `{"name":"피클","kind":"sub"}` |
+| 멤버 등록 | `PUT {DB}/rooms/{roomCode}/members/{key}.json` · `{"name":"Muse AI","initial":"M","mention":"Muse","kind":"sub","addedAt":<ms>}` |
 
 사용자 메시지는 `role: "user"`, 피클 답장은 `role: "assistant"`입니다.
 메시지 정렬은 push 키 순서(`orderBy="$key"`)를 쓰므로 `.indexOn` 규칙 설정이 필요 없습니다.
@@ -34,7 +38,7 @@ Firebase Realtime Database를 저장소로, GitHub Pages를 화면으로 씁니�
 ```
 rooms/{roomCode}/
   meta/        { title, createdAt }
-  members/     { key: { name, kind, addedAt } }
+  members/     { key: { name, initial?, mention?, status?, kind, addedAt } }
   presence/    { clientId: { name, ts } }   ← 웹 접속 중인 사람
   messages/    { pushId: { sender, role, text, ts, client? } }
 ```
