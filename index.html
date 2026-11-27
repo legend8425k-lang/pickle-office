@@ -299,7 +299,7 @@
   <footer class="composer">
     <div class="chips" id="chips">
       <button class="chip gold" data-mention="@피클">@피클</button>
-      <button class="chip" data-mention="@서브피클">@서브피클</button>
+      <button class="chip" data-mention="@키링">@키링</button>
       <button class="chip" data-mention="@전체">@전체</button>
       <button class="chip" id="inviteChip">＋ 피클 합류</button>
     </div>
@@ -617,7 +617,7 @@
       if (st === 'online') onlineCount++;
       var stLabel = st === 'online' ? '온라인' : st === 'working' ? '작업 중' : '대기';
       html += '<div class="member" title="' + esc(m.name) + '">' +
-        '<div class="av">' + esc(initialOf(m.name)) + '<span class="dot ' + st + '"></span></div>' +
+        '<div class="av">' + esc(m.initial || initialOf(m.name)) + '<span class="dot ' + st + '"></span></div>' +
         '<div><div class="nm">' + esc(m.name || '이름 없음') + '</div>' +
         '<div class="st ' + st + '">' + stLabel + '</div></div></div>';
     });
