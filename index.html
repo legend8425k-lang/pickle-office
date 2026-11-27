@@ -766,7 +766,7 @@
     $('copyRoom').value = room;
     $('myName').value = myName;
     $('snipRead').textContent =
-      'GET ' + DB_URL + '/rooms/' + room + '/messages.json?orderBy="ts"&limitToLast=30';
+      'GET ' + DB_URL + '/rooms/' + room + '/messages.json?orderBy=%22%24key%22&limitToLast=30';
     $('snipWrite').textContent =
       'POST ' + DB_URL + '/rooms/' + room + '/messages.json\n' +
       '{\n' +

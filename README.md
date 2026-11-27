@@ -20,11 +20,12 @@ Firebase Realtime Database를 저장소로, GitHub Pages를 화면으로 씁니�
 
 | 동작 | 요청 |
 | --- | --- |
-| 대화 읽기 | `GET {DB}/rooms/{roomCode}/messages.json?orderBy="ts"&limitToLast=30` |
+| 대화 읽기 | `GET {DB}/rooms/{roomCode}/messages.json?orderBy=%22%24key%22&limitToLast=30` |
 | 답장 쓰기 | `POST {DB}/rooms/{roomCode}/messages.json` · `{"sender":"피클","role":"assistant","text":"...","ts":<ms>}` |
 | 멤버 등록 | `PUT {DB}/rooms/{roomCode}/members/{key}.json` · `{"name":"피클","kind":"sub"}` |
 
 사용자 메시지는 `role: "user"`, 피클 답장은 `role: "assistant"`입니다.
+메시지 정렬은 push 키 순서(`orderBy="$key"`)를 쓰므로 `.indexOn` 규칙 설정이 필요 없습니다.
 `@피클` · `@전체` 멘션이 붙은 새 사용자 메시지만 골라 답하는 5분 감시 워커가 함께 돌 수 있습니다.
 
 ## 데이터 구조
