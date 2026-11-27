@@ -261,8 +261,24 @@
 </head>
 <body>
 
+<!-- ══ 잠금 ══ -->
+<div class="gate hidden" id="lockGate">
+  <div class="card">
+    <div class="logo">🔒</div>
+    <h2>합동 비서실</h2>
+    <p class="sub">비밀번호를 입력하면 비서실로 들어갑니다.</p>
+    <form id="lockForm" autocomplete="off">
+      <input id="passInput" type="password" inputmode="numeric" placeholder="비밀번호"
+             autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      <button type="submit" id="lockSubmit">입장</button>
+    </form>
+    <p class="hint">한 번 들어온 기기는 다시 묻지 않습니다.<br>상단 <b>🔒</b> 버튼을 누르면 다시 잠깁니다.</p>
+    <p class="err" id="lockErr"></p>
+  </div>
+</div>
+
 <!-- ══ 입장 ══ -->
-<div class="gate" id="gate">
+<div class="gate hidden" id="gate">
   <div class="card">
     <div class="logo">🏢</div>
     <h2>합동 비서실</h2>
@@ -286,6 +302,7 @@
     </div>
     <div class="right">
       <div class="conn" id="conn"><i></i><span>연결 중</span></div>
+      <button class="iconbtn" id="lockBtn" aria-label="잠그기" title="잠그기">🔒</button>
       <button class="iconbtn" id="openSheet" aria-label="비서실 설정">⚙︎</button>
     </div>
   </header>
@@ -389,6 +406,10 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   var DB_URL   = 'https://pickle-office-c09ec-default-rtdb.firebaseio.com';
+  var PASS_SHA256 = '819a8ef31663c3bd15ae7b4421811e2011c43eed875485e9161ab506f5d3afde';
+  var PASS_FALLBACK = '7c57cd4e';
+  var LS_AUTH  = 'pickle_office_auth';
+  var lockFails = 0;
   var LS_ROOM  = 'pickleOffice.room';
   var LS_NAME  = 'pickleOffice.name';
   var LS_CLIENT= 'pickleOffice.client';
@@ -484,6 +505,109 @@
     return n.length > 2 ? n.slice(0, 1) : n;
   }
 
+  /* ── 비밀번호 잠금 ──────────────────────────────────── */
+  function authKeys() {
+    var keys = [LS_AUTH];
+    var r = readRoomFromUrl() || normalizeRoom(localStorage.getItem(LS_ROOM) || '');
+    if (r) keys.push(LS_AUTH + '_' + r);
+    return keys;
+  }
+
+  function isUnlocked() {
+    return authKeys().some(function (k) { return localStorage.getItem(k) === '1'; });
+  }
+
+  function simpleHash(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(16);
+  }
+
+  function sha256Hex(text) {
+    if (!(window.crypto && crypto.subtle && crypto.subtle.digest)) {
+      return Promise.reject(new Error('no-subtle'));
+    }
+    var data = new TextEncoder().encode(text);
+    return crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ('0' + b.toString(16)).slice(-2);
+      }).join('');
+    });
+  }
+
+  // 입력값을 해시로만 비교한다(비밀번호 평문은 소스에 없다).
+  function passMatches(value) {
+    var v = String(value == null ? '' : value).trim();
+    if (!v) return Promise.resolve(false);
+    return sha256Hex(v).then(function (hex) {
+      return hex === PASS_SHA256;
+    }, function () {
+      return simpleHash(v) === PASS_FALLBACK;
+    });
+  }
+
+  function showLock() {
+    $('lockGate').classList.remove('hidden');
+    $('gate').classList.add('hidden');
+    $('app').classList.add('hidden');
+    $('lockErr').textContent = '';
+    $('passInput').value = '';
+    setTimeout(function () { try { $('passInput').focus(); } catch (e) {} }, 220);
+  }
+
+  function unlock() {
+    authKeys().forEach(function (k) { localStorage.setItem(k, '1'); });
+    lockFails = 0;
+    $('lockErr').textContent = '';
+    $('passInput').value = '';
+    $('lockGate').classList.add('hidden');
+    startRoomFlow();
+  }
+
+  function lockNow() {
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k === LS_AUTH || k.indexOf(LS_AUTH + '_') === 0) localStorage.removeItem(k);
+      });
+    } catch (e) {}
+    try { if (myPresence) myPresence.remove(); } catch (e) {}
+    location.reload();
+  }
+
+  $('lockForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = $('passInput'), btn = $('lockSubmit'), err = $('lockErr');
+    if (btn.disabled) return;
+    err.textContent = '';
+    btn.disabled = true;
+    passMatches(inp.value).then(function (ok) {
+      btn.disabled = false;
+      if (ok) { unlock(); return; }
+      lockFails++;
+      inp.value = '';
+      err.textContent = '비밀번호가 맞지 않습니다.';
+      if (lockFails >= 5) {
+        inp.disabled = true;
+        btn.disabled = true;
+        err.textContent = '여러 번 틀렸습니다. 잠시 후 다시 시도해 주세요.';
+        setTimeout(function () {
+          inp.disabled = false;
+          btn.disabled = false;
+          lockFails = 0;
+          err.textContent = '';
+          try { inp.focus(); } catch (e2) {}
+        }, 10000);
+        return;
+      }
+      try { inp.focus(); } catch (e2) {}
+    }).catch(function () {
+      btn.disabled = false;
+      err.textContent = '확인하지 못했습니다. 새로고침 후 다시 시도해 주세요.';
+    });
+  });
+
+  $('lockBtn').addEventListener('click', lockNow);
+
   /* ── 방 코드 / 입장 ─────────────────────────────────── */
   function readRoomFromUrl() {
     try {
@@ -496,7 +620,7 @@
     return String(v || '').trim().toLowerCase().replace(/\s+/g, '-');
   }
 
-  function boot() {
+  function startRoomFlow() {
     var fromUrl = readRoomFromUrl();
     if (fromUrl) {
       room = normalizeRoom(fromUrl);
@@ -509,6 +633,7 @@
   }
 
   function showGate() {
+    $('lockGate').classList.add('hidden');
     $('gate').classList.remove('hidden');
     $('app').classList.add('hidden');
     setTimeout(function () { $('roomInput').focus(); }, 200);
@@ -819,6 +944,11 @@
   window.addEventListener('orientationchange', function () {
     setTimeout(function () { renderMembers(); }, 200);
   });
+
+  function boot() {
+    if (!isUnlocked()) { showLock(); return; }
+    startRoomFlow();
+  }
   boot();
 })();
 </script>
