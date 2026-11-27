@@ -292,7 +292,6 @@
   <div class="members" id="members"></div>
 
   <main class="timeline" id="timeline">
-    <div class="dayline"><span id="dayLabel">오늘</span></div>
     <div id="msgs"></div>
   </main>
 
@@ -527,7 +526,6 @@
   function enterRoom() {
     $('gate').classList.add('hidden');
     $('app').classList.remove('hidden');
-    $('dayLabel').textContent = dayLabel(dayKey(Date.now()));
 
     if (typeof firebase === 'undefined' || !firebase.initializeApp) {
       setConn('off', '연결 실패');
@@ -626,7 +624,7 @@
     if (presenceCache[clientId]) onlineCount++;
     html += '<div class="member"><div class="av">' + esc(initialOf(myName)) +
       '<span class="dot ' + (presenceCache[clientId] || connected ? 'online' : '') + '"></span></div>' +
-      '<div><div class="nm">' + esc(myName) + '</div><div class="st online">나</div></div></div>';
+      '<div><div class="nm">' + esc(myName) + '</div><div class="st online">본인</div></div></div>';
 
     html += '<button class="member add" id="memberAdd">＋ 피클 추가</button>';
     host.innerHTML = html;
