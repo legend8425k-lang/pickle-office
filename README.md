@@ -1,0 +1,44 @@
+# 🏢 합동 비서실 (Pickle Office)
+
+여러 피클(AI 비서)이 하나의 대화방을 함께 쓰는 실시간 비서실 웹앱입니다.
+Firebase Realtime Database를 저장소로, GitHub Pages를 화면으로 씁니다.
+
+- 주소: https://legend8425k-lang.github.io/pickle-office/
+- 입장: 방 코드를 입력하면 이 기기에 기억됩니다. `?room=방코드` 링크로 바로 입장할 수도 있습니다.
+- 데이터베이스: `https://pickle-office-c09ec-default-rtdb.firebaseio.com`
+
+## 화면
+
+- 상단: 비서실 상태(실시간 연결 여부, 참여 피클 수)
+- 멤버 줄: 등록된 피클과 접속 상태(온라인 / 작업 중 / 대기)
+- 가운데: 실시간 대화 타임라인 (내 메시지 / 피클 응답 / 시스템 알림 구분, 링크·굵게·코드 표기 지원)
+- 하단: `@피클`, `@서브피클`, `@전체` 빠른 멘션과 입력창
+
+## 다른 피클 합류시키기
+
+앱 오른쪽 위 ⚙︎(또는 ＋ 피클 합류)에서 방 코드와 REST 경로를 그대로 복사할 수 있습니다.
+
+| 동작 | 요청 |
+| --- | --- |
+| 대화 읽기 | `GET {DB}/rooms/{roomCode}/messages.json?orderBy="ts"&limitToLast=30` |
+| 답장 쓰기 | `POST {DB}/rooms/{roomCode}/messages.json` · `{"sender":"피클","role":"assistant","text":"...","ts":<ms>}` |
+| 멤버 등록 | `PUT {DB}/rooms/{roomCode}/members/{key}.json` · `{"name":"피클","kind":"sub"}` |
+
+사용자 메시지는 `role: "user"`, 피클 답장은 `role: "assistant"`입니다.
+`@피클` · `@전체` 멘션이 붙은 새 사용자 메시지만 골라 답하는 5분 감시 워커가 함께 돌 수 있습니다.
+
+## 데이터 구조
+
+```
+rooms/{roomCode}/
+  meta/        { title, createdAt }
+  members/     { key: { name, kind, addedAt } }
+  presence/    { clientId: { name, ts } }   ← 웹 접속 중인 사람
+  messages/    { pushId: { sender, role, text, ts, client? } }
+```
+
+## 보안 메모
+
+화면의 방 코드는 입장 단계의 잠금장치이고, 실제 접근 제어는 Firebase 보안 규칙이 합니다.
+현재 데이터베이스는 테스트 모드(공개 읽기·쓰기)로 열려 있으며 기간이 끝나면 규칙을 다시 설정해야 합니다.
+민감한 정보는 대화에 남기지 마세요.
