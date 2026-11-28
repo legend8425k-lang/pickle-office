@@ -104,16 +104,21 @@
   }
   .iconbtn:active{transform:scale(.95);}
 
-  /* ══ 멤버 스트립 (계열별 색·구분) ══ */
+  /* ══ 멤버 스트립 (계열별 색·그룹) ══ */
   .members{
-    display:flex; align-items:center; gap:7px; overflow-x:auto; padding:10px 14px 11px; scrollbar-width:none;
+    display:flex; align-items:flex-end; gap:14px; overflow-x:auto; padding:8px 14px 10px; scrollbar-width:none;
     border-bottom:1px solid rgba(120,100,70,.3);
     background:linear-gradient(180deg, rgba(222,208,186,.42), rgba(222,208,186,.26));
     -webkit-overflow-scrolling:touch;
   }
   .members::-webkit-scrollbar{display:none;}
+  .mgroup{flex:0 0 auto; display:flex; flex-direction:column; gap:4px;}
+  .mgtitle{display:flex; align-items:center; gap:4px; padding-left:3px; font-size:9.5px; font-weight:700; letter-spacing:.5px; color:var(--fink,var(--muted));}
+  .mgtitle i{width:6px; height:6px; border-radius:50%; display:block; background:linear-gradient(160deg,var(--f1,#C19A6B),var(--f2,#9A7B4F));}
+  .mgpills{display:flex; gap:6px; align-items:center;}
+  .mtail{justify-content:flex-end;}
   .member{
-    flex:0 0 auto; position:relative; display:flex; align-items:center; gap:8px; padding:5px 11px 5px 9px;
+    flex:0 0 auto; position:relative; display:flex; align-items:center; gap:7px; padding:5px 10px 5px 9px;
     border-radius:999px; border:1px solid var(--fline,var(--line)); background:var(--fsoft,rgba(251,247,236,.95));
     cursor:pointer; transition:transform .12s, box-shadow .12s;
   }
@@ -133,17 +138,12 @@
   .member .av .dot.working{background:#B8860B; animation:pulse 1.6s infinite;}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
   .member .mtxt{min-width:0;}
-  .member .nm{font-size:12.5px; font-weight:700; white-space:nowrap; line-height:1.25; color:var(--text);}
-  .member .st2{display:flex; align-items:center; gap:4px; margin-top:1px;}
-  .member .ftag{
-    font-size:9px; line-height:1.5; font-weight:700; letter-spacing:.2px; padding:0 5px; border-radius:999px;
-    color:var(--fink,var(--muted)); background:#FFFFFF; border:1px solid var(--fline,var(--line)); white-space:nowrap;
-  }
+  .member .nm{font-size:12.5px; font-weight:700; white-space:nowrap; line-height:1.3; color:var(--text);}
+  .member .st2{display:flex; align-items:center; gap:4px;}
   .member .st{font-size:10px; color:var(--muted); white-space:nowrap;}
   .member .st.online{color:var(--green);}
   .member .st.working{color:#B8860B;}
   .member.self .nm{color:var(--fink,var(--text));}
-  .msep{flex:0 0 auto; width:1px; height:26px; margin:0 2px; background:linear-gradient(180deg,transparent,rgba(120,100,70,.45),transparent);}
   .member.add{
     border-style:dashed; border-color:var(--line); color:var(--muted); background:rgba(251,247,236,.6);
     padding:8px 12px; font-size:12px;
@@ -414,7 +414,7 @@
     .grab{display:none;}
     .kbdhint{display:block; text-align:right; font-size:10.5px; color:#9A8A72; padding:0 6px 4px;}
     .msg .mbody{max-width:min(72%,540px);}
-    .members{flex-wrap:wrap; overflow-x:visible; row-gap:7px;}
+    .members{flex-wrap:wrap; overflow-x:visible; row-gap:10px;}
   }
   @media (min-width:900px){
     body{overflow:auto;}
@@ -436,7 +436,7 @@
     .msg .mbody{max-width:min(80%,520px);}
     .msg .who{width:32px; height:32px; font-size:12px;}
     .bubble{font-size:14.6px; padding:8px 11px;}
-    .members{padding:9px 12px 10px; gap:6px;}
+    .members{padding:7px 12px 9px; gap:12px;}
   }
 </style>
 </head>
@@ -1092,8 +1092,7 @@
       '<div class="av">' + esc(o.initial) + '<span class="dot ' + st + '"></span></div>' +
       '<div class="mtxt">' +
         '<div class="nm">' + esc(o.name) + '</div>' +
-        '<div class="st2"><span class="ftag">' + famLabel(fam) + '</span>' +
-        '<span class="st ' + st + '">' + esc(o.stLabel) + '</span></div>' +
+        '<div class="st2"><span class="st ' + st + '">' + esc(o.stLabel) + '</span></div>' +
       '</div></div>';
   }
 
@@ -1101,40 +1100,52 @@
     var host = $('members');
     var keys = sortedMemberKeys();
     var onlineCount = 0;
-    var html = '';
-    var prevFam = null;
+    var groups = [];
 
     keys.forEach(function (key) {
       var m = membersCache[key] || {};
       var fam = familyOfMember(key, m);
       var st = statusOf(key, m);
       if (st === 'online') onlineCount++;
-      var stLabel = st === 'online' ? '온라인' : st === 'working' ? '작업 중' : '대기';
-      var handle = mentionOf(m);
-      if (prevFam && prevFam !== fam) html += '<span class="msep" aria-hidden="true"></span>';
-      prevFam = fam;
-      html += memberPillHTML({
-        fam: fam, st: st, stLabel: stLabel,
-        initial: m.initial || initialOf(m.name),
-        name: m.name || '이름 없음',
-        mention: handle ? '@' + handle : '',
-        title: (m.name || '') + ' · ' + famLabel(fam) + ' 계열 · ' + stLabel + ' · 눌러서 멘션'
+      var g = groups[groups.length - 1];
+      if (!g || g.fam !== fam) { g = { fam: fam, items: [] }; groups.push(g); }
+      g.items.push({ key: key, m: m, fam: fam, st: st });
+    });
+
+    var html = '';
+    groups.forEach(function (g) {
+      html += '<div class="mgroup ' + famCls(g.fam) + '">' +
+        '<div class="mgtitle" title="' + famLabel(g.fam) + ' 계열"><i></i>' + famLabel(g.fam) + '</div>' +
+        '<div class="mgpills">';
+      g.items.forEach(function (it) {
+        var m = it.m;
+        var stLabel = it.st === 'online' ? '온라인' : it.st === 'working' ? '작업 중' : '대기';
+        var handle = mentionOf(m);
+        html += memberPillHTML({
+          fam: it.fam, st: it.st, stLabel: stLabel,
+          initial: m.initial || initialOf(m.name),
+          name: m.name || '이름 없음',
+          mention: handle ? '@' + handle : '',
+          title: (m.name || '') + ' · ' + famLabel(it.fam) + ' 계열 · ' + stLabel + ' · 눌러서 멘션'
+        });
       });
+      html += '</div></div>';
     });
 
     if (presenceCache[clientId]) onlineCount++;
     var myFam = familyOf(myName);
-    if (prevFam) html += '<span class="msep" aria-hidden="true"></span>';
-    html += memberPillHTML({
-      fam: myFam, self: true,
-      st: (presenceCache[clientId] || connected) ? 'online' : 'idle',
-      stLabel: '본인',
-      initial: initialOf(myName),
-      name: myName,
-      title: myName + ' · ' + famLabel(myFam) + ' 계열 · 본인'
-    });
+    html += '<div class="mgroup mtail"><div class="mgpills">' +
+      memberPillHTML({
+        fam: myFam, self: true,
+        st: (presenceCache[clientId] || connected) ? 'online' : 'idle',
+        stLabel: '본인',
+        initial: initialOf(myName),
+        name: myName,
+        title: myName + ' · ' + famLabel(myFam) + ' 계열 · 본인'
+      }) +
+      '<button class="member add" id="memberAdd" type="button">＋ 피클 추가</button>' +
+      '</div></div>';
 
-    html += '<button class="member add" id="memberAdd" type="button">＋ 피클 추가</button>';
     host.innerHTML = html;
 
     renderChips();
