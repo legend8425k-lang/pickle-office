@@ -154,9 +154,14 @@
   /* ══ 타임라인 (카카오톡 채팅방 스타일) ══ */
   .timeline{
     flex:1; overflow-y:auto; overflow-x:hidden; padding:16px 12px 16px; overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch; scroll-behavior:auto;
+    -webkit-overflow-scrolling:touch; scroll-behavior:auto; scrollbar-width:thin;
+    scrollbar-color:rgba(255,255,255,.6) transparent;
     background:linear-gradient(180deg,var(--chat-hi) 0%,var(--chat) 34%,var(--chat-lo) 100%);
   }
+  .timeline::-webkit-scrollbar{width:8px;}
+  .timeline::-webkit-scrollbar-track{background:transparent;}
+  .timeline::-webkit-scrollbar-thumb{background:rgba(255,255,255,.55); border-radius:99px;}
+  .timeline::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.8);}
 
   /* 날짜 구분선: 가운데 알약 */
   .dayline{display:flex; justify-content:center; margin:12px 0 18px;}
@@ -409,6 +414,7 @@
     .grab{display:none;}
     .kbdhint{display:block; text-align:right; font-size:10.5px; color:#9A8A72; padding:0 6px 4px;}
     .msg .mbody{max-width:min(72%,540px);}
+    .members{flex-wrap:wrap; overflow-x:visible; row-gap:7px;}
   }
   @media (min-width:900px){
     body{overflow:auto;}
