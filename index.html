@@ -16,6 +16,9 @@
     --bg:#F2E9D4; --panel:#FBF7EC; --panel2:#DED0BA; --line:#C9B892;
     --text:#2E2118; --muted:#7A6A55; --gold:#800020; --blue:#800020;
     --green:#2E7D4F; --red:#B3261E;
+    --chat:#BACEE0; --chat-hi:#C6D7E6; --chat-lo:#B2C7DA;
+    --kakao:#FEE500; --kakao-ink:#3B2A00;
+    --bubble:#FFFFFF; --time-ink:#51697C;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%;}
@@ -114,48 +117,86 @@
   .member.add{border-style:dashed; color:var(--muted); cursor:pointer; padding:6px 12px;}
   .member.add:active{background:var(--panel2);}
 
-  /* 타임라인 */
+  /* ══ 타임라인 (카카오톡 채팅방 스타일) ══ */
   .timeline{
-    flex:1; overflow-y:auto; overflow-x:hidden; padding:16px 14px 10px; scroll-behavior:smooth;
+    flex:1; overflow-y:auto; overflow-x:hidden; padding:16px 12px 14px; scroll-behavior:smooth;
     -webkit-overflow-scrolling:touch;
+    background:linear-gradient(180deg,var(--chat-hi) 0%,var(--chat) 32%,var(--chat-lo) 100%);
   }
-  .dayline{display:flex; align-items:center; gap:10px; margin:6px 0 16px;}
-  .dayline:before,.dayline:after{content:''; flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(120,100,70,.4),transparent);}
-  .dayline span{font-size:11px; color:#8A7A64; letter-spacing:1px; white-space:nowrap;}
 
-  .msg{display:flex; gap:9px; margin-bottom:14px; align-items:flex-end;}
+  /* 날짜 구분선: 가운데 알약 */
+  .dayline{display:flex; justify-content:center; margin:12px 0 18px;}
+  .dayline span{
+    font-size:11.5px; color:#4B5F70; letter-spacing:.1px; white-space:nowrap;
+    background:rgba(255,255,255,.66); padding:6px 15px; border-radius:999px;
+    box-shadow:0 1px 2px rgba(46,70,92,.12);
+  }
+
+  .msg{display:flex; gap:8px; align-items:flex-start; margin:0 0 11px;}
+  .msg.grouped{margin-bottom:3px;}
   .msg .who{
-    width:30px; height:30px; border-radius:10px; flex:0 0 auto; display:grid; place-items:center;
-    font-size:12.5px; font-weight:700; background:linear-gradient(160deg,#C19A6B,#9A7B4F);
-    border:1px solid var(--line); color:#FFF7ED;
+    width:34px; height:34px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center;
+    font-size:13px; font-weight:700; color:#FFF8EF; letter-spacing:-.3px;
+    background:linear-gradient(160deg,#C19A6B,#9A7B4F);
+    border:1px solid rgba(255,255,255,.55); box-shadow:0 1px 3px rgba(46,70,92,.20);
+    user-select:none; -webkit-user-select:none;
   }
-  .msg .col{display:flex; flex-direction:column; gap:4px; max-width:calc(100% - 48px);}
-  .msg .meta{font-size:11px; color:#8A7A64; padding:0 3px; display:flex; gap:6px; align-items:center;}
+  .msg .who.ghost{visibility:hidden;}
+  .msg .who.av0{background:linear-gradient(160deg,#CB8A5E,#A2613A);}
+  .msg .who.av1{background:linear-gradient(160deg,#A81B3B,#730019);}
+  .msg .who.av2{background:linear-gradient(160deg,#789771,#4E6B4C);}
+  .msg .who.av3{background:linear-gradient(160deg,#8571AE,#5C4A85);}
+  .msg .who.av4{background:linear-gradient(160deg,#5A87A2,#37607A);}
+  .msg .who.av5{background:linear-gradient(160deg,#B99549,#876523);}
+
+  .msg .mbody{display:flex; flex-direction:column; align-items:flex-start; min-width:0; max-width:min(78%,520px);}
+  .msg .name{font-size:12px; font-weight:600; color:#3E5466; margin:0 0 5px 2px; letter-spacing:-.1px;}
+  .msg .rowb{display:flex; align-items:flex-end; gap:6px; min-width:0; max-width:100%;}
+  .msg .time{font-size:10.5px; color:var(--time-ink); line-height:1; padding-bottom:3px; white-space:nowrap; letter-spacing:-.2px;}
+
   .bubble{
-    padding:11px 14px; border-radius:16px; font-size:14.6px; line-height:1.62;
+    position:relative; max-width:100%; padding:9px 12px; border-radius:14px;
+    font-size:14.6px; line-height:1.56; color:#1B1B1B;
     word-break:break-word; overflow-wrap:anywhere;
-    background:var(--panel); border:1px solid var(--line); border-bottom-left-radius:6px;
+    background:var(--bubble); border:1px solid rgba(0,0,0,.05);
+    box-shadow:0 1px 2px rgba(46,70,92,.16);
   }
-  .bubble a{color:#800020; text-decoration:underline; text-underline-offset:2px;}
-  .bubble code{background:rgba(193,154,107,.28); padding:1px 5px; border-radius:5px; font-size:12.8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+  .bubble a{color:#1461C7; text-decoration:underline; text-underline-offset:2px;}
+  .bubble code{background:rgba(0,0,0,.06); padding:1px 5px; border-radius:5px; font-size:12.8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+  .bubble strong{font-weight:700;}
+
+  /* 상대(피클) 말풍선: 흰색 + 왼쪽 위 꼬리 */
+  .msg.bot:not(.grouped) .bubble{border-top-left-radius:4px;}
+  .msg.bot:not(.grouped) .bubble:after{
+    content:''; position:absolute; left:-4px; top:7px; width:9px; height:9px;
+    background:var(--bubble); transform:rotate(45deg); border-radius:2px;
+  }
+
+  /* 내 메시지: 오른쪽 정렬 + 카톡 옐로 말풍선 */
   .msg.me{flex-direction:row-reverse;}
-  .msg.me .col{align-items:flex-end;}
+  .msg.me .mbody{align-items:flex-end;}
+  .msg.me .rowb{flex-direction:row-reverse;}
   .msg.me .bubble{
-    background:linear-gradient(160deg,#9A0E2E,#800020); border:1px solid rgba(128,0,32,.3);
-    border-bottom-left-radius:16px; border-bottom-right-radius:6px; color:#FFF7ED;
+    background:var(--kakao); color:var(--kakao-ink);
+    border-color:rgba(0,0,0,.05); box-shadow:0 1px 2px rgba(46,70,92,.18);
   }
-  .msg.me .bubble a{color:#F2E9D4;}
-  .msg.me .bubble code{background:rgba(0,0,0,.18);}
-  .msg.bot .bubble{border-left:2px solid rgba(128,0,32,.45);}
+  .msg.me:not(.grouped) .bubble{border-top-right-radius:4px;}
+  .msg.me:not(.grouped) .bubble:after{
+    content:''; position:absolute; right:-4px; top:7px; width:9px; height:9px;
+    background:var(--kakao); transform:rotate(45deg); border-radius:2px;
+  }
+  .msg.me .bubble a{color:#5A3B00; font-weight:600;}
+  .msg.me .bubble code{background:rgba(0,0,0,.09);}
+
   .sysmsg{
-    text-align:center; font-size:11.6px; color:#7A6A55; margin:2px auto 16px; max-width:92%;
-    padding:7px 14px; border-radius:999px; background:rgba(222,208,186,.55); border:1px solid rgba(120,100,70,.35);
-    line-height:1.55;
+    text-align:center; font-size:11.8px; color:#43596B; margin:4px auto 14px; max-width:92%;
+    padding:7px 14px; border-radius:999px; background:rgba(255,255,255,.72);
+    box-shadow:0 1px 2px rgba(46,70,92,.1); line-height:1.55;
   }
   .empty{
-    text-align:center; color:#8A7A64; font-size:13px; line-height:1.8; padding:34px 18px;
+    text-align:center; color:#4E6577; font-size:13px; line-height:1.8; padding:40px 18px;
   }
-  .empty .big{font-size:34px; display:block; margin-bottom:10px; opacity:.8;}
+  .empty .big{font-size:34px; display:block; margin-bottom:10px; opacity:.85;}
 
   /* 입력 */
   .composer{
@@ -173,15 +214,16 @@
   .chip.gold{color:var(--gold); border-color:rgba(128,0,32,.4);}
   .inputrow{display:flex; gap:8px; align-items:flex-end;}
   .inputrow textarea{
-    flex:1; resize:none; max-height:132px; min-height:44px; padding:12px 14px; border-radius:15px;
+    flex:1; resize:none; max-height:132px; min-height:44px; padding:12px 16px; border-radius:22px;
     border:1px solid var(--line); background:#FFFFFF; color:var(--text); font-size:15px; line-height:1.45;
     font-family:inherit;
   }
   .inputrow textarea:focus{outline:none; border-color:rgba(128,0,32,.5);}
   .inputrow textarea::placeholder{color:#A08B70;}
   .send{
-    width:52px; height:46px; border-radius:15px; border:0; cursor:pointer; font-size:18px;
-    background:linear-gradient(180deg,#9A0E2E,#800020); color:#FFF7ED; font-weight:800;
+    width:46px; height:46px; flex:0 0 auto; border-radius:50%; border:0; cursor:pointer; font-size:17px;
+    background:linear-gradient(180deg,#FFE84D,#FEE500); color:#3B2A00; font-weight:800;
+    box-shadow:0 2px 6px rgba(170,140,0,.28);
   }
   .send:disabled{opacity:.35; cursor:default;}
   .send:active:not(:disabled){transform:scale(.95);}
@@ -547,13 +589,25 @@
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   }
 
+  var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
   function dayLabel(key) {
     var now = new Date(), today = dayKey(now.getTime());
-    if (key === today) return '오늘';
+    var p = String(key).split('-');
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    var wk = WEEKDAYS[d.getDay()] ? ' ' + WEEKDAYS[d.getDay()] + '요일' : '';
+    var md = p[1] + '월 ' + p[2] + '일' + wk;
+    if (key === today) return '오늘 · ' + md;
     var y = new Date(now.getTime() - 86400000);
-    if (key === dayKey(y.getTime())) return '어제';
-    var p = key.split('-');
-    return p[0] + '년 ' + p[1] + '월 ' + p[2] + '일';
+    if (key === dayKey(y.getTime())) return '어제 · ' + md;
+    return p[0] + '년 ' + md;
+  }
+
+  // 발신자별 아바타 색 (이름 해시 → 6가지 톤)
+  function avatarTone(name) {
+    var s = String(name || ''), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return 'av' + (h % 6);
   }
 
   function initialOf(name) {
@@ -863,9 +917,15 @@
   }
 
   /* ── 메시지 ─────────────────────────────────────────── */
+  /* 내 메시지 판별: role=user 이고, 이 브라우저에서 보냈거나(칩·전송) 보낸 사람이 내 표시 이름인 경우.
+     다른 사람 이름의 user 메시지와 피클(assistant) 응답은 상대 메시지로 둔다. */
   function isMine(m) {
-    if (m.role === 'user' && m.client === clientId) return true;
-    return !!(m.key && sentIds[m.key]);
+    if (!m || m.role !== 'user') return false;
+    if (m.client && m.client === clientId) return true;
+    if (m.key && sentIds[m.key]) return true;
+    var sender = String(m.sender == null ? '' : m.sender).trim();
+    if (!sender) return true;
+    return sender === String(myName || '').trim();
   }
 
   function renderMessages() {
@@ -887,24 +947,44 @@
     var nearBottom = isNearBottom();
     var html = '';
     lastStamp = null;
+    var prev = null;   // 직전 발신자 묶음(연속 메시지 판단)
+
     list.forEach(function (o) {
       var m = o.m;
       var dk = dayKey(m.ts);
-      if (dk !== lastStamp) {
+      var newDay = dk !== lastStamp;
+      if (newDay) {
         html += '<div class="dayline"><span>' + esc(dayLabel(dk)) + '</span></div>';
         lastStamp = dk;
       }
       if (m.role === 'system') {
         html += '<div class="sysmsg">' + fmt(m.text) + '</div>';
+        prev = null;
         return;
       }
+
       var mine = isMine(m);
-      html += '<div class="msg ' + (mine ? 'me' : 'bot') + '">' +
-        (mine ? '' : '<div class="who">' + esc(initialOf(m.sender || '피클')) + '</div>') +
-        '<div class="col">' +
-          '<div class="meta">' + esc(mine ? '나' : (m.sender || '피클')) + ' · ' + timeOf(m.ts) + '</div>' +
-          '<div class="bubble">' + fmt(m.text) + '</div>' +
-        '</div></div>';
+      var senderName = String(m.sender || '피클').trim() || '피클';
+      var ts = Number(m.ts) || 0;
+      // 같은 발신자가 3분 안에 이어 보낸 메시지는 아바타·이름·꼬리를 생략
+      var grouped = !newDay && !!prev && prev.mine === mine &&
+        (mine || prev.name === senderName) && ts >= prev.ts && (ts - prev.ts) < 180000;
+
+      html += '<div class="msg ' + (mine ? 'me' : 'bot') + (grouped ? ' grouped' : '') + '">';
+      if (!mine) {
+        html += grouped
+          ? '<div class="who ghost" aria-hidden="true"></div>'
+          : '<div class="who ' + avatarTone(senderName) + '">' + esc(initialOf(senderName)) + '</div>';
+      }
+      html += '<div class="mbody">';
+      if (!mine && !grouped) html += '<div class="name">' + esc(senderName) + '</div>';
+      html += '<div class="rowb">' +
+                '<div class="bubble">' + fmt(m.text) + '</div>' +
+                '<div class="time">' + timeOf(m.ts) + '</div>' +
+              '</div>' +
+            '</div></div>';
+
+      prev = { mine: mine, name: senderName, ts: ts };
     });
 
     host.innerHTML = html;
