@@ -1324,6 +1324,7 @@
     input.style.height = 'auto';
     var h = Math.min(input.scrollHeight, 140);
     input.style.height = Math.max(h, 44) + 'px';
+    input.style.overflowY = input.scrollHeight > 140 ? 'auto' : 'hidden';
     sendBtn.disabled = !input.value.trim();
   }
   input.addEventListener('input', autosize);
