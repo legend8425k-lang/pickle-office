@@ -1241,6 +1241,7 @@
   input.addEventListener('compositionstart', function () { composing = true; });
   input.addEventListener('compositionend', function () { composing = false; autosize(); });
   autosize(); // 첫 화면에서도 내용 높이에 맞춰 스크롤바가 생기지 않도록
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { autosize(); });
 
   /* iOS 키보드가 올라와도 상단 헤더가 밀려 나가지 않도록, 앱 높이를 보이는 영역에 맞춘다. */
   (function fitViewport() {
