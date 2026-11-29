@@ -1265,8 +1265,8 @@
     }
     function reset() { if (window.scrollY) window.scrollTo(0, 0); apply(); }
     apply();
-    window.addEventListener('resize', function () { baseH = window.innerHeight || baseH; apply(); });
-    window.addEventListener('orientationchange', function () { setTimeout(function () { baseH = window.innerHeight || baseH; apply(); }, 300); });
+    window.addEventListener('resize', function () { baseH = Math.max(baseH, window.innerHeight || 0); apply(); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { baseH = Math.max(baseH, window.innerHeight || 0); apply(); }, 300); });
     if (vv) {
       vv.addEventListener('resize', apply);
       vv.addEventListener('scroll', apply);
