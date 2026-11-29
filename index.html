@@ -1260,6 +1260,17 @@
     var wasNear = isNearBottom();
     setTimeout(function () { if (wasNear) scrollToBottom(false); }, 320);
   });
+
+  /* 대화 영역을 누르면 키보드가 내려간다(링크·버튼 탭과 글자 선택 중은 제외). */
+  $('timeline').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('a, button, input, textarea, select, summary, [contenteditable]')) return;
+    try {
+      var sel = window.getSelection();
+      if (sel && String(sel.toString()).trim()) return;
+    } catch (err) {}
+    if (document.activeElement === input) input.blur();
+  });
   input.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
     if (e.shiftKey) return;                       // Shift+Enter = 줄바꿈
