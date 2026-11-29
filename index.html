@@ -1123,6 +1123,8 @@
     var host = $('chips');
     if (!host) return;
     var used = {}, html = '';
+    // 토론은 멘션과 다른 동작이라 줄 맨 앞에 둔다(모바일에서 스크롤 없이 보이도록)
+    html += '<button type="button" class="chip chip-debate" data-debate="1" title="6턴 토론 시작 — /토론 <주제>">🗣️ 토론</button>';
     sortedMemberKeys().forEach(function (key) {
       var m = membersCache[key] || {};
       var handle = mentionOf(m);
@@ -1133,7 +1135,6 @@
         '">@' + esc(handle) + '</button>';
     });
     html += '<button type="button" class="chip chip-all" data-mention="@전체" title="모두에게">@전체</button>';
-    html += '<button type="button" class="chip chip-debate" data-debate="1" title="6턴 토론 시작 — /토론 <주제>">🗣️ 토론</button>';
     html += '<button type="button" class="chip chip-add" data-invite="1">＋ 피클 합류</button>';
     host.innerHTML = html;
   }

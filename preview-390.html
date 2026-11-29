@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>390 preview</title>
+<style>
+  html,body{margin:0;padding:0;background:#FFFFFF;}
+  iframe{width:390px;height:844px;border:0;display:block;margin:0;}
+  #out{position:absolute;left:400px;top:0;font:12px/1.5 monospace;white-space:pre-wrap;max-width:600px;}
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<pre id="out"></pre>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var room = q.get('room') || 'qa-debate-test';
+  var v = q.get('v') || String(Date.now());
+  var f = document.getElementById('f');
+  f.src = './index.html?room=' + encodeURIComponent(room) + '&v=' + encodeURIComponent(v);
+  function measure() {
+    try {
+      var w = f.contentWindow, d = w.document;
+      var bar = d.getElementById('debateBar');
+      var chips = d.getElementById('chips');
+      var send = d.getElementById('send');
+      var me = d.querySelectorAll('#msgs .msg.me');
+      var r = {
+        room: room,
+        innerWidth: w.innerWidth,
+        innerHeight: w.innerHeight,
+        docScrollWidth: d.documentElement.scrollWidth,
+        bodyScrollWidth: d.body.scrollWidth,
+        overflowX: d.documentElement.scrollWidth - w.innerWidth,
+        barHidden: bar ? bar.classList.contains('hidden') : null,
+        barText: bar && !bar.classList.contains('hidden') ? bar.innerText.replace(/\n/g, ' | ') : null,
+        barWidth: bar ? Math.round(bar.getBoundingClientRect().width) : null,
+        barScrollWidth: bar ? bar.scrollWidth : null,
+        chipsClientWidth: chips.clientWidth,
+        chipsScrollWidth: chips.scrollWidth,
+        firstChip: chips.firstElementChild ? chips.firstElementChild.textContent : null,
+        sendRight: send ? Math.round(send.getBoundingClientRect().right) : null,
+        lastMineRight: me.length ? Math.round(me[me.length - 1].getBoundingClientRect().right) : null,
+        badges: Array.from(d.querySelectorAll('.dbadge')).map(function (e) { return e.textContent; })
+      };
+      document.getElementById('out').textContent = JSON.stringify(r, null, 1);
+      document.title = JSON.stringify(r);
+    } catch (e) {
+      document.getElementById('out').textContent = 'ERR ' + e;
+    }
+  }
+  f.addEventListener('load', function () { setTimeout(measure, 2500); });
+  setTimeout(measure, 4000);
+})();
+</script>
+</body>
+</html>
