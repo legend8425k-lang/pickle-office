@@ -30,7 +30,8 @@
   .fam-keyring{--f1:var(--ring-1); --f2:var(--ring-2); --fink:var(--ring-ink); --fsoft:var(--ring-soft); --fline:var(--ring-line); --fav-ink:var(--ring-ink);}
 
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;}
+  html{-webkit-text-size-adjust:100%; text-size-adjust:100%; overflow-x:hidden;}
+  html,body{height:100%; width:100%; max-width:100%;}
   body{
     margin:0; color:var(--text);
     font-family:'GyeonggiBatang',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
@@ -38,8 +39,8 @@
       radial-gradient(900px 520px at 82% -12%, rgba(128,0,32,.07), transparent 62%),
       radial-gradient(720px 420px at -8% 0%, rgba(193,154,107,.20), transparent 58%),
       var(--bg);
-    -webkit-text-size-adjust:100%;
-    overflow:hidden;
+    -webkit-text-size-adjust:100%; text-size-adjust:100%;
+    overflow:hidden; overflow-x:hidden;
   }
   button{font-family:inherit;}
   h1,h2,h3,.gate button,.send,.sheet .addrow button,.copyrow button{font-family:'GyeonggiTitle','GyeonggiBatang',sans-serif;}
@@ -76,7 +77,7 @@
   .gate .err{margin:10px 0 0; font-size:12.5px; color:var(--red); min-height:16px;}
 
   /* ══ 앱 ══ */
-  .app{display:flex; flex-direction:column; height:var(--app-h,100dvh); max-width:880px; margin:0 auto; position:relative; overflow:hidden; background:var(--bg);}
+  .app{display:flex; flex-direction:column; width:100%; max-width:880px; height:var(--app-h,100dvh); margin:0 auto; position:relative; overflow:hidden; background:var(--bg);}
 
   .top{
     display:flex; align-items:center; gap:10px;
@@ -112,7 +113,8 @@
 
   /* ══ 타임라인 (카카오톡 채팅방 스타일) ══ */
   .timeline{
-    flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:16px 12px 16px; overscroll-behavior:contain;
+    flex:1; width:100%; max-width:100%; min-width:0;
+    min-height:0; overflow-y:auto; overflow-x:hidden; padding:16px 12px 16px; overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch; scroll-behavior:auto; scrollbar-width:thin;
     scrollbar-color:rgba(255,255,255,.6) transparent;
     background:linear-gradient(180deg,var(--chat-hi) 0%,var(--chat) 34%,var(--chat-lo) 100%);
@@ -121,6 +123,8 @@
   .timeline::-webkit-scrollbar-track{background:transparent;}
   .timeline::-webkit-scrollbar-thumb{background:rgba(255,255,255,.55); border-radius:99px;}
   .timeline::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.8);}
+  /* 말풍선 묶음이 부모 폭을 밀어내지 않도록 */
+  #msgs{width:100%; max-width:100%; min-width:0;}
 
   /* 날짜 구분선: 가운데 알약 */
   .dayline{display:flex; justify-content:center; margin:12px 0 18px;}
@@ -130,7 +134,7 @@
     box-shadow:0 1px 2px rgba(46,70,92,.12);
   }
 
-  .msg{display:flex; gap:8px; align-items:flex-start; margin:0 0 12px;}
+  .msg{display:flex; gap:8px; align-items:flex-start; margin:0 0 12px; width:100%; max-width:100%; min-width:0;}
   .msg.grouped{margin-bottom:4px;}
   .msg .who{
     width:34px; height:34px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center;
@@ -147,7 +151,7 @@
   .msg .time{font-size:10.5px; color:var(--time-ink); line-height:1; padding-bottom:3px; white-space:nowrap; letter-spacing:-.2px;}
 
   .bubble{
-    position:relative; max-width:100%; padding:9px 13px; border-radius:16px;
+    position:relative; max-width:100%; min-width:0; padding:9px 13px; border-radius:16px;
     font-size:14.8px; line-height:1.62; color:#1B1B1B;
     word-break:break-word; overflow-wrap:anywhere;
     background:var(--bubble); border:1px solid rgba(0,0,0,.05);
@@ -210,9 +214,9 @@
   /* ══ 입력 ══ */
   .composer{
     position:relative; flex:0 0 auto;
-    border-top:1px solid rgba(120,100,70,.35); padding:8px 12px calc(8px + env(safe-area-inset-bottom));
-    background:linear-gradient(180deg, rgba(251,247,236,.92), rgba(242,233,212,.97));
-    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    width:100%; max-width:100%; min-width:0;
+    border-top:1px solid rgba(0,0,0,.08); padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    background:#FFFFFF;
   }
   .jump{
     position:absolute; right:14px; bottom:calc(100% + 10px);
@@ -227,7 +231,7 @@
     background:var(--gold); color:#FFF3E6; font-size:10.5px; font-weight:700; line-height:1;
   }
   .jump .cnt.hide{display:none;}
-  .chips{display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px; scrollbar-width:none;}
+  .chips{display:flex; gap:7px; width:100%; max-width:100%; min-width:0; overflow-x:auto; overflow-y:hidden; padding:2px 2px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
   .chips::-webkit-scrollbar{display:none;}
   .chip{
     flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap;
@@ -239,20 +243,20 @@
     background:linear-gradient(160deg,var(--f1,#C19A6B),var(--f2,#9A7B4F));
   }
   .chip:active{transform:scale(.97);}
-  .chip-all{color:#5C4A38; border-color:var(--line); background:rgba(251,247,236,.95);}
+  .chip-all{color:#5C4A38; border-color:var(--line); background:#F7F7F7;}
   .chip-all::before{background:linear-gradient(160deg,#C9B892,#9A7B4F);}
   .chip-add{color:var(--muted); border-style:dashed; background:transparent; font-weight:400;}
   .chip-add::before{display:none;}
-  .inputrow{display:flex; gap:8px; align-items:flex-end;}
+  .inputrow{display:flex; gap:8px; align-items:flex-end; width:100%; max-width:100%; min-width:0;}
   .inputrow textarea{
-    flex:1; resize:none; max-height:140px; min-height:44px; padding:12px 16px; border-radius:22px;
-    border:1px solid var(--line); background:#FFFFFF; color:var(--text); font-size:16px; line-height:1.45;
+    flex:1 1 0; min-width:0; width:100%; resize:none; max-height:140px; min-height:44px; padding:12px 16px; border-radius:22px;
+    border:1px solid #E1E1E1; background:#FFFFFF; color:var(--text); font-size:16px; line-height:1.45;
     font-family:inherit; overflow-y:auto; -webkit-user-select:text; user-select:text;
   }
-  .inputrow textarea:focus{outline:none; border-color:rgba(128,0,32,.45); box-shadow:0 0 0 3px rgba(128,0,32,.07);}
-  .inputrow textarea::placeholder{color:#A08B70;}
+  .inputrow textarea:focus{outline:none; border-color:#BFBFBF; box-shadow:0 0 0 3px rgba(0,0,0,.04);}
+  .inputrow textarea::placeholder{color:#B4B4B4;}
   .send{
-    width:46px; height:46px; flex:0 0 auto; border-radius:50%; border:0; cursor:pointer; font-size:17px;
+    width:46px; height:46px; flex:0 0 46px; min-width:46px; border-radius:50%; border:0; cursor:pointer; font-size:17px;
     background:linear-gradient(180deg,#FFE84D,#FEE500); color:#3B2A00; font-weight:800;
     box-shadow:0 2px 6px rgba(170,140,0,.28);
   }
@@ -371,7 +375,7 @@
     .sheet{bottom:auto; top:50%; transform:translateY(-46%) scale(.98); border-radius:22px; max-height:86vh; opacity:0; transition:.22s;}
     .sheet.show{transform:translateY(-50%) scale(1); opacity:1;}
     .grab{display:none;}
-    .kbdhint{display:block; text-align:right; font-size:10.5px; color:#9A8A72; padding:0 6px 4px;}
+    .kbdhint{display:block; text-align:right; font-size:10.5px; color:#9B9B9B; padding:0 6px 4px;}
     .msg .mbody{max-width:min(72%,540px);}
   }
   @media (min-width:900px){
