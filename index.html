@@ -119,6 +119,8 @@
   .debatebar .dbtxt{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .debatebar .dbtxt b{font-weight:700;}
   .debatebar .dbnum{font-weight:700; color:#800020;}
+  .debatebar .dbagree{font-weight:700; color:#15803D;}
+  .debatebar .dbagree.hidden{display:none;}
   .debatebar .dbend{
     flex:0 0 auto; height:22px; padding:0 10px; border-radius:999px; cursor:pointer;
     border:1px solid rgba(128,0,32,.35); background:#FFFFFF; color:#800020;
@@ -199,6 +201,7 @@
     max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   .msg.me .dbadge{margin-left:0; margin-right:2px; color:#5A3B00; border-color:rgba(90,60,0,.2);}
+  .dbadge.agree{color:#15803D; background:#F0FDF4; border-color:rgba(21,128,61,.3);}
 
   /* 상대(피클) 말풍선: 흰색 + 왼쪽 위 꼬리 */
   .msg.bot:not(.grouped) .bubble{border-top-left-radius:4px;}
@@ -486,7 +489,7 @@
 
   <div class="debatebar hidden" id="debateBar" role="status" aria-live="polite">
     <span class="dbicon" aria-hidden="true">🗣️</span>
-    <span class="dbtxt">토론 중: <b id="dbTopic"></b> · <span class="dbnum" id="dbTurn">0/6</span></span>
+    <span class="dbtxt">토론 중: <b id="dbTopic"></b> · <span class="dbnum" id="dbTurn">0턴</span><span class="dbagree hidden" id="dbAgree"></span></span>
     <button class="dbend" id="dbEnd" type="button" aria-label="토론 종료" title="토론 종료">종료</button>
   </div>
 
@@ -667,7 +670,6 @@
   var debateClosing = {};      // debateId → 자동 종료 진행 중
   var debateAssigned = {};     // 메시지 키 → 이미 턴을 부여함(중복 계산 방지)
   var connected = false;
-  var MAX_TURNS = 6;           // 봇 간 대화 규칙: 총 6회(마지막 회차 = 최종 정리)
 
   /* ── 유틸 ───────────────────────────────────────────── */
   function toast(msg) {
@@ -1053,6 +1055,7 @@
       renderMessages();
       renderMembers();
       syncDebate();
+      renderDebateBar();
     });
 
     refDebates.on('value', function (snap) {
@@ -1124,7 +1127,7 @@
     if (!host) return;
     var used = {}, html = '';
     // 토론은 멘션과 다른 동작이라 줄 맨 앞에 둔다(모바일에서 스크롤 없이 보이도록)
-    html += '<button type="button" class="chip chip-debate" data-debate="1" title="6턴 토론 시작 — /토론 <주제>">🗣️ 토론</button>';
+    html += '<button type="button" class="chip chip-debate" data-debate="1" title="토론 시작 — /토론 <주제> (종료 또는 모두 이의없음 시 마감)">🗣️ 토론</button>';
     sortedMemberKeys().forEach(function (key) {
       var m = membersCache[key] || {};
       var handle = mentionOf(m);
@@ -1234,9 +1237,10 @@
       html += '<div class="mbody">';
       if (!mine && !grouped) html += '<div class="name">' + esc(senderName) + '</div>';
       var dinfo = debateInfoOf(m);
-      if (dinfo && dinfo.turn !== null) {
-        html += '<div class="dbadge">' +
-          (dinfo.turn > 0 ? '토론 ' + dinfo.turn + '/6' : '토론 시작') + '</div>';
+      if (dinfo && (dinfo.turn !== null || dinfo.noObjection)) {
+        var dlabel = dinfo.noObjection ? '이의없음'
+          : (dinfo.turn > 0 ? '토론 ' + dinfo.turn + '턴' : '토론 시작');
+        html += '<div class="dbadge' + (dinfo.noObjection ? ' agree' : '') + '">' + dlabel + '</div>';
       }
       html += '<div class="rowb">' +
                 '<div class="bubble">' + fmt(m.text) + '</div>' +
@@ -1286,10 +1290,16 @@
     scrollToBottom(true);
   });
 
-  /* ── 6턴 토론 ─────────────────────────────────────────
-     rooms/{room}/debates/{debateId} = { topic, maxTurns:6, turn, status, createdAt, createdBy }
-     시작 메시지: [토론 시작 · 0/6] 주제  ·  각 발언: debateId + turn (또는 본문에 [토론 n/6])
-     6턴이 차거나 사용자가 종료를 누르면 status:"closed" + [토론 종료 · n/6] 시스템 메시지 */
+  /* ── 무제한 토론 · 이의없음 합의 ───────────────────────
+     rooms/{room}/debates/{debateId} = { topic, mode:"open", turn, status, createdAt, createdBy }
+     시작 메시지: [토론 시작] 주제 @전체  ·  각 발언: debateId + turn (또는 본문 [토론 n턴])
+     합의 선언: noObjection:true 또는 본문 [이의없음]  ·  턴 수 제한 없음
+     종료: 사용자가 종료를 누르거나(closedBy:"나") 발언한 AI 모두가 이의없음이면(closedBy:"이의없음 합의")
+           status:"closed" + [토론 종료] 시스템 메시지(endNotified 로 방 전체에서 한 번만) */
+  var bootAt = Date.now();     // 이 화면을 연 뒤 닫힌 토론에만 종료 안내를 남긴다
+  var NO_OBJ_RE = /\[\s*이의\s*없음\s*\]/;
+  var NO_OBJ_LINE = /^\s*이의\s*없음\s*[.!。]?\s*$/m;
+
   function currentDebate() {
     var best = null;
     Object.keys(debatesCache || {}).forEach(function (k) {
@@ -1299,25 +1309,62 @@
       if (!best || created >= best.createdAt) {
         best = {
           id: k, topic: String(d.topic || ''), turn: Number(d.turn) || 0,
-          maxTurns: Number(d.maxTurns) || MAX_TURNS, createdAt: created, createdBy: d.createdBy
+          createdAt: created, createdBy: d.createdBy
         };
       }
     });
     return best;
   }
 
-  /* 메시지의 토론 정보: debateId·turn 필드가 우선, 없으면 본문의 [토론 n/6] 표기를 읽는다. */
+  /* 발언이 이의없음 합의 선언인지: noObjection:true / 본문 [이의없음] / 한 줄 "이의없음" */
+  function declaresNoObjection(m) {
+    if (!m) return false;
+    if (m.noObjection === true || String(m.noObjection) === 'true') return true;
+    var t = String(m.text || '');
+    return NO_OBJ_RE.test(t) || NO_OBJ_LINE.test(t);
+  }
+
+  /* 메시지의 토론 정보: debateId·turn 필드가 우선, 없으면 본문의 [토론 n턴] / [토론 n/6] 표기를 읽는다. */
   function debateInfoOf(m) {
     if (!m) return null;
     var id = m.debateId ? String(m.debateId) : '';
     var turn = (m.turn !== undefined && m.turn !== null && m.turn !== '' && isFinite(Number(m.turn)))
       ? Number(m.turn) : null;
     if (turn === null) {
-      var mt = String(m.text || '').match(/\[?\s*토론\s*(\d{1,2})\s*\/\s*6/);
+      var mt = String(m.text || '').match(/\[?\s*토론\s*(\d{1,3})\s*(?:턴|\/\s*\d{1,3})/);
       if (mt) turn = Number(mt[1]);
     }
-    if (!id && turn === null) return null;
-    return { id: id, turn: turn };
+    var noObj = declaresNoObjection(m);
+    if (!id && turn === null && !noObj) return null;
+    return { id: id, turn: turn, noObjection: noObj };
+  }
+
+  /* 이 토론에서 발언한 AI마다 마지막 발언을 모은다(이름 → { ts, noObjection }). */
+  function debateSpeakers(d) {
+    var map = {};
+    Object.keys(msgsCache || {}).forEach(function (k) {
+      var m = msgsCache[k];
+      if (!m || m.role !== 'assistant') return;
+      var info = debateInfoOf(m);
+      if (!info) return;
+      if (info.id) {
+        if (info.id !== d.id) return;
+      } else if (info.turn === null || !(Number(m.ts) >= d.createdAt)) {
+        return;   // 지난 토론의 [토론 n턴] 표기는 무시
+      }
+      var name = String(m.sender || '피클').trim() || '피클';
+      var ts = Number(m.ts) || 0;
+      if (!map[name] || ts >= map[name].ts) map[name] = { ts: ts, noObjection: !!info.noObjection };
+    });
+    return map;
+  }
+
+  /* 발언한 AI가 2명 이상이고 전원의 마지막 발언이 이의없음이면 합의 성립 */
+  function debateConsensus(d) {
+    var map = debateSpeakers(d);
+    var names = Object.keys(map);
+    var agreed = names.filter(function (n) { return map[n].noObjection; });
+    return { speakers: names.length, agreed: agreed.length };
   }
 
   function renderDebateBar() {
@@ -1325,8 +1372,14 @@
     if (!bar) return;
     var d = currentDebate();
     if (!d) { bar.classList.add('hidden'); return; }
+    var c = debateConsensus(d);
     $('dbTopic').textContent = d.topic || '주제 없음';
-    $('dbTurn').textContent = d.turn + '/' + d.maxTurns;
+    $('dbTurn').textContent = d.turn + '턴';
+    var agree = $('dbAgree');
+    if (agree) {
+      agree.textContent = c.agreed ? ' · 이의없음 ' + c.agreed + '명' : '';
+      agree.classList.toggle('hidden', !c.agreed);
+    }
     bar.classList.remove('hidden');
   }
 
@@ -1346,57 +1399,78 @@
     var rec = refDebates.push();
     var debateId = rec.key;
     var now = Date.now();
-    rec.set({ topic: topic, maxTurns: MAX_TURNS, turn: 0, status: 'open', createdAt: now, createdBy: myName })
+    rec.set({ topic: topic, mode: 'open', turn: 0, status: 'open', createdAt: now, createdBy: myName })
       .then(function () {
         return refMsgsPath.push({
           sender: myName, role: 'user', ts: now, client: clientId, debateId: debateId, turn: 0,
-          kind: 'debate-start', text: '[토론 시작 · 0/' + MAX_TURNS + '] ' + topic + ' @전체'
+          kind: 'debate-start', text: '[토론 시작] ' + topic + ' @전체'
         });
       })
       .then(function (ref) {
         if (ref && ref.key) sentIds[ref.key] = true;
         forceBottom = true;
         scrollToBottom(true);
-        toast('토론을 시작했습니다 · ' + MAX_TURNS + '턴');
+        toast('토론을 시작했습니다 · 종료하거나 모두 이의없음일 때 마감됩니다');
       })
       .catch(function () { toast('토론을 시작하지 못했습니다 — 연결을 확인해 주세요'); });
     return true;
   }
 
-  function closeDebate(auto) {
+  /* 토론 닫기: consensus=true 이면 이의없음 합의, 아니면 사용자가 종료를 누른 것 */
+  function closeDebate(consensus) {
     var d = currentDebate();
     if (!d || !refDebates || debateClosing[d.id]) return;
     var id = d.id;
     debateClosing[id] = true;
+    var closedBy = consensus ? '이의없음 합의' : (myName || '나');
     refDebates.child(id).transaction(function (cur) {
       if (!cur || cur.status !== 'open') return;          // 다른 곳에서 이미 닫았으면 중단
       cur.status = 'closed';
       cur.closedAt = Date.now();
-      cur.closedBy = auto ? 'auto' : (myName || '나');
+      cur.closedBy = closedBy;
       return cur;
     }, function (err, committed, snap) {
       debateClosing[id] = false;
       if (err) { toast('토론 상태를 바꾸지 못했습니다'); return; }
       if (!committed) return;
-      var cur = (snap && snap.val && snap.val()) || d;
-      var turn = Number(cur.turn) || 0;
-      var max = Number(cur.maxTurns) || MAX_TURNS;
-      if (refMsgsPath) {
-        refMsgsPath.push({
-          sender: '시스템', role: 'system', ts: Date.now(), debateId: id, kind: 'debate-end',
-          text: '[토론 종료 · ' + turn + '/' + max + '] ' + (cur.topic || d.topic || '')
-        }).catch(function () {});
-      }
-      toast(auto ? '토론 ' + max + '/' + max + ' · 자동 종료했습니다' : '토론을 종료했습니다');
+      ensureEndNotice(id, (snap && snap.val && snap.val()) || d);
+      toast(consensus ? '모두 이의없음 · 토론을 마감했습니다' : '토론을 종료했습니다');
     });
   }
 
-  /* 메시지에서 토론 턴을 모아 debates/{id}/turn 을 맞추고, 6턴에서 자동 종료한다. */
+  /* 종료 안내 메시지는 방 전체에서 한 번만: debates/{id}/endNotified 를 트랜잭션으로 선점한다. */
+  function ensureEndNotice(id, d) {
+    d = d || {};
+    if (!refDebates || !refMsgsPath) return;
+    if (d.endNotified) return;
+    var closedAt = Number(d.closedAt) || 0;
+    if (closedAt && closedAt < bootAt) return;        // 이전에 닫힌 토론에는 새로 남기지 않는다
+    refDebates.child(id).child('endNotified').transaction(function (cur) {
+      return cur ? undefined : true;                  // 이미 다른 화면이 남겼으면 중단
+    }, function (err, committed) {
+      if (err || !committed) return;
+      var by = String(d.closedBy || '');
+      var consensus = by.indexOf('이의없음') >= 0 || by.indexOf('consensus') >= 0;
+      var text = consensus
+        ? '[토론 종료 · 이의없음 합의] ' + (d.topic || '')
+        : '[토론 종료 · ' + (Number(d.turn) || 0) + '턴] ' + (d.topic || '');
+      refMsgsPath.push({
+        sender: '시스템', role: 'system', ts: Date.now(), debateId: id, kind: 'debate-end', text: text
+      }).catch(function () {});
+    });
+  }
+
+  /* 메시지에서 토론 턴을 모아 debates/{id}/turn 을 맞추고, 모두 이의없음이면 닫는다(턴 수 제한 없음). */
   function syncDebate() {
-    var d = currentDebate();
-    if (!d || !refDebates || !refMsgsPath) return;
-    var maxTurns = d.maxTurns || MAX_TURNS;
-    var maxTurn = d.turn || 0;
+    var open = currentDebate();
+    /* 워커가 직접 닫은 토론도 종료 안내가 한 번은 남도록 */
+    Object.keys(debatesCache || {}).forEach(function (k) {
+      var d = debatesCache[k];
+      if (!d || typeof d !== 'object' || d.status !== 'closed') return;
+      ensureEndNotice(k, d);
+    });
+    if (!open || !refDebates || !refMsgsPath) return;
+    var maxTurn = open.turn || 0;
     var pending = [];
     Object.keys(msgsCache || {}).forEach(function (k) {
       var m = msgsCache[k];
@@ -1406,10 +1480,10 @@
       if (!info) return;
       var id = info.id;
       if (!id) {
-        if (!(Number(m.ts) >= d.createdAt)) return;   // 지난 토론의 [토론 n/6] 표기는 무시
-        id = d.id;
+        if (info.turn === null || !(Number(m.ts) >= open.createdAt)) return;   // 지난 토론의 [토론 n턴] 표기는 무시
+        id = open.id;
       }
-      if (id !== d.id) return;
+      if (id !== open.id) return;
       if (info.turn === null) {
         if (m.role === 'assistant' && !debateAssigned[k]) pending.push({ key: k, ts: Number(m.ts) || 0 });
         return;
@@ -1420,28 +1494,28 @@
       // turn 없이 debateId만 붙은 발언은 시간순으로 다음 턴을 부여한다
       pending.sort(function (a, b) { return a.ts - b.ts; });
       pending.forEach(function (p) {
-        if (maxTurn >= maxTurns) return;
         maxTurn += 1;
         debateAssigned[p.key] = 1;
         if (msgsCache[p.key]) msgsCache[p.key].turn = maxTurn;
         refMsgsPath.child(p.key).update({ turn: maxTurn }).catch(function () {});
       });
     }
-    if (maxTurn > (d.turn || 0)) {
-      refDebates.child(d.id).update({ turn: maxTurn, updatedAt: Date.now() }).catch(function () {});
+    if (maxTurn > (open.turn || 0)) {
+      refDebates.child(open.id).update({ turn: maxTurn, updatedAt: Date.now() }).catch(function () {});
     }
-    if (maxTurn >= maxTurns) closeDebate(true);
+    var c = debateConsensus(open);
+    if (c.speakers >= 2 && c.agreed === c.speakers) closeDebate(true);
   }
 
   function beginDebateInput() {
     var d = currentDebate();
-    if (d) { toast('이미 토론 중입니다 · ' + d.turn + '/' + d.maxTurns); renderDebateBar(); return; }
+    if (d) { toast('이미 토론 중입니다 · ' + d.turn + '턴 · 배너의 종료를 눌러 주세요'); renderDebateBar(); return; }
     if (!parseDebateCommand(input.value)) {
       input.value = '/토론 ' + input.value.replace(/^\s+/, '');
     }
     try { input.focus(); } catch (e) {}
     autosize();
-    toast('주제를 적고 보내면 6턴 토론이 시작됩니다');
+    toast('주제를 적고 보내면 토론이 시작됩니다 (종료 또는 모두 이의없음 시 마감)');
   }
 
   $('dbEnd').addEventListener('click', function () { closeDebate(false); });
