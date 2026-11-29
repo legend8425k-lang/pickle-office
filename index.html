@@ -107,6 +107,24 @@
   .iconbtn:active{background:rgba(43,58,70,.1);}
   .iconbtn svg{width:21px; height:21px; display:block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
 
+  /* ══ 토론 상태 배너 (헤더 바로 아래 한 줄) ══ */
+  .debatebar{
+    flex:0 0 auto; display:flex; align-items:center; gap:6px;
+    width:100%; max-width:100%; min-width:0; box-sizing:border-box;
+    padding:5px 12px; background:rgba(255,255,255,.94);
+    border-bottom:1px solid rgba(60,80,100,.14);
+    font-size:11.5px; line-height:1.4; color:#2B3A46;
+  }
+  .debatebar .dbicon{flex:0 0 auto; font-size:12px; line-height:1;}
+  .debatebar .dbtxt{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .debatebar .dbtxt b{font-weight:700;}
+  .debatebar .dbnum{font-weight:700; color:#800020;}
+  .debatebar .dbend{
+    flex:0 0 auto; height:22px; padding:0 10px; border-radius:999px; cursor:pointer;
+    border:1px solid rgba(128,0,32,.35); background:#FFFFFF; color:#800020;
+    font-size:11px; font-weight:700; font-family:inherit; line-height:1;
+  }
+  .debatebar .dbend:active{transform:scale(.96);}
 
   /* ══ 타임라인 (카카오톡 채팅방 스타일) ══ */
   .timeline{
@@ -171,6 +189,16 @@
   .bubble pre code{background:none; padding:0; font-size:inherit; color:inherit;}
   .bubble strong{font-weight:700;}
   .bubble del{opacity:.7;}
+
+  /* 토론 발언 배지: 말풍선 위 작은 라벨 */
+  .dbadge{
+    display:inline-flex; align-items:center; flex:0 0 auto;
+    margin:0 0 4px 2px; padding:1px 6px; border-radius:999px;
+    font-size:9.5px; font-weight:700; line-height:1.5; letter-spacing:-.1px;
+    color:#5A4632; background:rgba(255,255,255,.88); border:1px solid rgba(120,100,70,.22);
+    max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .msg.me .dbadge{margin-left:0; margin-right:2px; color:#5A3B00; border-color:rgba(90,60,0,.2);}
 
   /* 상대(피클) 말풍선: 흰색 + 왼쪽 위 꼬리 */
   .msg.bot:not(.grouped) .bubble{border-top-left-radius:4px;}
@@ -246,6 +274,8 @@
   .chip-all::before{background:linear-gradient(160deg,#C9B892,#9A7B4F);}
   .chip-add{color:var(--muted); border-style:dashed; background:transparent; font-weight:400;}
   .chip-add::before{display:none;}
+  .chip-debate{color:#800020; border-color:rgba(128,0,32,.32); background:#FFF7ED;}
+  .chip-debate::before{display:none;}
   .inputrow{display:flex; gap:8px; align-items:flex-end; width:100%; max-width:100%; min-width:0;}
   .inputrow textarea{
     flex:1 1 0; min-width:0; width:100%; resize:none; max-height:140px; min-height:44px; padding:12px 16px; border-radius:22px;
@@ -454,6 +484,12 @@
     </div>
   </header>
 
+  <div class="debatebar hidden" id="debateBar" role="status" aria-live="polite">
+    <span class="dbicon" aria-hidden="true">🗣️</span>
+    <span class="dbtxt">토론 중: <b id="dbTopic"></b> · <span class="dbnum" id="dbTurn">0/6</span></span>
+    <button class="dbend" id="dbEnd" type="button" aria-label="토론 종료" title="토론 종료">종료</button>
+  </div>
+
   <main class="timeline" id="timeline">
     <div id="msgs"></div>
   </main>
@@ -618,7 +654,7 @@
   }
   var myName = localStorage.getItem(LS_NAME) || '나';
   var room = '';
-  var db = null, refMsgs, refMsgsPath, refMembers, refPresence, myPresence;
+  var db = null, refMsgs, refMsgsPath, refMembers, refPresence, refDebates, myPresence;
   var sentIds = {};           // 내가 보낸 메시지 키 (좌/우 정렬 보정)
   var lastStamp = null;       // 날짜 구분선
   var lastRendered = 0;
@@ -627,7 +663,11 @@
   var membersCache = {};
   var presenceCache = {};
   var msgsCache = {};
+  var debatesCache = {};
+  var debateClosing = {};      // debateId → 자동 종료 진행 중
+  var debateAssigned = {};     // 메시지 키 → 이미 턴을 부여함(중복 계산 방지)
   var connected = false;
+  var MAX_TURNS = 6;           // 봇 간 대화 규칙: 총 6회(마지막 회차 = 최종 정리)
 
   /* ── 유틸 ───────────────────────────────────────────── */
   function toast(msg) {
@@ -986,6 +1026,7 @@
     refMsgs     = refMsgsPath.limitToLast(200);
     refMembers  = db.ref('rooms/' + room + '/members');
     refPresence = db.ref('rooms/' + room + '/presence');
+    refDebates  = db.ref('rooms/' + room + '/debates');
 
     db.ref('.info/connected').on('value', function (snap) {
       connected = snap.val() === true;
@@ -1011,6 +1052,13 @@
       msgsCache = snap.val() || {};
       renderMessages();
       renderMembers();
+      syncDebate();
+    });
+
+    refDebates.on('value', function (snap) {
+      debatesCache = snap.val() || {};
+      renderDebateBar();
+      syncDebate();
     });
 
     db.ref('rooms/' + room + '/meta').once('value').then(function (snap) {
@@ -1085,6 +1133,7 @@
         '">@' + esc(handle) + '</button>';
     });
     html += '<button type="button" class="chip chip-all" data-mention="@전체" title="모두에게">@전체</button>';
+    html += '<button type="button" class="chip chip-debate" data-debate="1" title="6턴 토론 시작 — /토론 <주제>">🗣️ 토론</button>';
     html += '<button type="button" class="chip chip-add" data-invite="1">＋ 피클 합류</button>';
     host.innerHTML = html;
   }
@@ -1183,6 +1232,11 @@
       }
       html += '<div class="mbody">';
       if (!mine && !grouped) html += '<div class="name">' + esc(senderName) + '</div>';
+      var dinfo = debateInfoOf(m);
+      if (dinfo && dinfo.turn !== null) {
+        html += '<div class="dbadge">' +
+          (dinfo.turn > 0 ? '토론 ' + dinfo.turn + '/6' : '토론 시작') + '</div>';
+      }
       html += '<div class="rowb">' +
                 '<div class="bubble">' + fmt(m.text) + '</div>' +
                 '<div class="time">' + timeOf(m.ts) + '</div>' +
@@ -1230,6 +1284,166 @@
     setJump(false, 0);
     scrollToBottom(true);
   });
+
+  /* ── 6턴 토론 ─────────────────────────────────────────
+     rooms/{room}/debates/{debateId} = { topic, maxTurns:6, turn, status, createdAt, createdBy }
+     시작 메시지: [토론 시작 · 0/6] 주제  ·  각 발언: debateId + turn (또는 본문에 [토론 n/6])
+     6턴이 차거나 사용자가 종료를 누르면 status:"closed" + [토론 종료 · n/6] 시스템 메시지 */
+  function currentDebate() {
+    var best = null;
+    Object.keys(debatesCache || {}).forEach(function (k) {
+      var d = debatesCache[k];
+      if (!d || typeof d !== 'object' || d.status !== 'open') return;
+      var created = Number(d.createdAt) || 0;
+      if (!best || created >= best.createdAt) {
+        best = {
+          id: k, topic: String(d.topic || ''), turn: Number(d.turn) || 0,
+          maxTurns: Number(d.maxTurns) || MAX_TURNS, createdAt: created, createdBy: d.createdBy
+        };
+      }
+    });
+    return best;
+  }
+
+  /* 메시지의 토론 정보: debateId·turn 필드가 우선, 없으면 본문의 [토론 n/6] 표기를 읽는다. */
+  function debateInfoOf(m) {
+    if (!m) return null;
+    var id = m.debateId ? String(m.debateId) : '';
+    var turn = (m.turn !== undefined && m.turn !== null && m.turn !== '' && isFinite(Number(m.turn)))
+      ? Number(m.turn) : null;
+    if (turn === null) {
+      var mt = String(m.text || '').match(/\[?\s*토론\s*(\d{1,2})\s*\/\s*6/);
+      if (mt) turn = Number(mt[1]);
+    }
+    if (!id && turn === null) return null;
+    return { id: id, turn: turn };
+  }
+
+  function renderDebateBar() {
+    var bar = $('debateBar');
+    if (!bar) return;
+    var d = currentDebate();
+    if (!d) { bar.classList.add('hidden'); return; }
+    $('dbTopic').textContent = d.topic || '주제 없음';
+    $('dbTurn').textContent = d.turn + '/' + d.maxTurns;
+    bar.classList.remove('hidden');
+  }
+
+  /* 입력창의 /토론 <주제> · @토론 <주제> 알아보기 */
+  function parseDebateCommand(text) {
+    var m = String(text || '').trim().match(/^(?:\/|@)\s*토론(?:\s+([\s\S]*))?$/);
+    if (!m) return null;
+    return { topic: String(m[1] || '').trim() };
+  }
+
+  function startDebate(topic) {
+    topic = String(topic || '').replace(/\s+/g, ' ').trim();
+    if (!topic) { toast('토론 주제를 함께 적어 주세요 — /토론 <주제>'); return false; }
+    if (topic.length > 160) topic = topic.slice(0, 160);
+    if (!refMsgsPath || !refDebates) { toast('연결을 확인해 주세요'); return false; }
+    if (currentDebate()) { toast('이미 토론 중입니다 · 배너의 종료를 눌러 주세요'); renderDebateBar(); return false; }
+    var rec = refDebates.push();
+    var debateId = rec.key;
+    var now = Date.now();
+    rec.set({ topic: topic, maxTurns: MAX_TURNS, turn: 0, status: 'open', createdAt: now, createdBy: myName })
+      .then(function () {
+        return refMsgsPath.push({
+          sender: myName, role: 'user', ts: now, client: clientId, debateId: debateId, turn: 0,
+          kind: 'debate-start', text: '[토론 시작 · 0/' + MAX_TURNS + '] ' + topic + ' @전체'
+        });
+      })
+      .then(function (ref) {
+        if (ref && ref.key) sentIds[ref.key] = true;
+        forceBottom = true;
+        scrollToBottom(true);
+        toast('토론을 시작했습니다 · ' + MAX_TURNS + '턴');
+      })
+      .catch(function () { toast('토론을 시작하지 못했습니다 — 연결을 확인해 주세요'); });
+    return true;
+  }
+
+  function closeDebate(auto) {
+    var d = currentDebate();
+    if (!d || !refDebates || debateClosing[d.id]) return;
+    var id = d.id;
+    debateClosing[id] = true;
+    refDebates.child(id).transaction(function (cur) {
+      if (!cur || cur.status !== 'open') return;          // 다른 곳에서 이미 닫았으면 중단
+      cur.status = 'closed';
+      cur.closedAt = Date.now();
+      cur.closedBy = auto ? 'auto' : (myName || '나');
+      return cur;
+    }, function (err, committed, snap) {
+      debateClosing[id] = false;
+      if (err) { toast('토론 상태를 바꾸지 못했습니다'); return; }
+      if (!committed) return;
+      var cur = (snap && snap.val && snap.val()) || d;
+      var turn = Number(cur.turn) || 0;
+      var max = Number(cur.maxTurns) || MAX_TURNS;
+      if (refMsgsPath) {
+        refMsgsPath.push({
+          sender: '시스템', role: 'system', ts: Date.now(), debateId: id, kind: 'debate-end',
+          text: '[토론 종료 · ' + turn + '/' + max + '] ' + (cur.topic || d.topic || '')
+        }).catch(function () {});
+      }
+      toast(auto ? '토론 ' + max + '/' + max + ' · 자동 종료했습니다' : '토론을 종료했습니다');
+    });
+  }
+
+  /* 메시지에서 토론 턴을 모아 debates/{id}/turn 을 맞추고, 6턴에서 자동 종료한다. */
+  function syncDebate() {
+    var d = currentDebate();
+    if (!d || !refDebates || !refMsgsPath) return;
+    var maxTurns = d.maxTurns || MAX_TURNS;
+    var maxTurn = d.turn || 0;
+    var pending = [];
+    Object.keys(msgsCache || {}).forEach(function (k) {
+      var m = msgsCache[k];
+      if (!m || m.role === 'system') return;
+      if (m.kind && String(m.kind).indexOf('debate') === 0) return;
+      var info = debateInfoOf(m);
+      if (!info) return;
+      var id = info.id;
+      if (!id) {
+        if (!(Number(m.ts) >= d.createdAt)) return;   // 지난 토론의 [토론 n/6] 표기는 무시
+        id = d.id;
+      }
+      if (id !== d.id) return;
+      if (info.turn === null) {
+        if (m.role === 'assistant' && !debateAssigned[k]) pending.push({ key: k, ts: Number(m.ts) || 0 });
+        return;
+      }
+      if (info.turn > maxTurn) maxTurn = info.turn;
+    });
+    if (pending.length) {
+      // turn 없이 debateId만 붙은 발언은 시간순으로 다음 턴을 부여한다
+      pending.sort(function (a, b) { return a.ts - b.ts; });
+      pending.forEach(function (p) {
+        if (maxTurn >= maxTurns) return;
+        maxTurn += 1;
+        debateAssigned[p.key] = 1;
+        if (msgsCache[p.key]) msgsCache[p.key].turn = maxTurn;
+        refMsgsPath.child(p.key).update({ turn: maxTurn }).catch(function () {});
+      });
+    }
+    if (maxTurn > (d.turn || 0)) {
+      refDebates.child(d.id).update({ turn: maxTurn, updatedAt: Date.now() }).catch(function () {});
+    }
+    if (maxTurn >= maxTurns) closeDebate(true);
+  }
+
+  function beginDebateInput() {
+    var d = currentDebate();
+    if (d) { toast('이미 토론 중입니다 · ' + d.turn + '/' + d.maxTurns); renderDebateBar(); return; }
+    if (!parseDebateCommand(input.value)) {
+      input.value = '/토론 ' + input.value.replace(/^\s+/, '');
+    }
+    try { input.focus(); } catch (e) {}
+    autosize();
+    toast('주제를 적고 보내면 6턴 토론이 시작됩니다');
+  }
+
+  $('dbEnd').addEventListener('click', function () { closeDebate(false); });
 
   /* ── 전송 ───────────────────────────────────────────── */
   var input = $('input'), sendBtn = $('send');
@@ -1306,6 +1520,16 @@
   function send() {
     var text = input.value.trim();
     if (!text || !refMsgsPath) return;
+    var cmd = parseDebateCommand(text);
+    if (cmd) {
+      if (!cmd.topic) {
+        toast('토론 주제를 함께 적어 주세요 — /토론 <주제>');
+        try { input.focus(); } catch (e) {}
+        return;
+      }
+      if (startDebate(cmd.topic)) { input.value = ''; autosize(); }
+      return;
+    }
     var payload = {
       sender: myName,
       role: 'user',
@@ -1336,6 +1560,7 @@
     var btn = e.target && e.target.closest ? e.target.closest('.chip') : null;
     if (!btn) return;
     if (btn.getAttribute('data-invite')) { openSheet(); return; }
+    if (btn.getAttribute('data-debate')) { beginDebateInput(); return; }
     insertMention(btn.getAttribute('data-mention'));
   });
 

@@ -12,7 +12,42 @@ Firebase Realtime Database를 저장소로, GitHub Pages를 화면으로 씁니�
 
 - 상단: 비서실 상태(실시간 연결 여부, 참여 피클 수)
 - 가운데: 실시간 대화 타임라인 — 카카오톡 채팅방 스타일(내 메시지는 오른쪽 노란 말풍선 + 왼쪽 아래 보낸 시각, 피클 응답은 왼쪽 흰 말풍선 + 이니셜 아바타·발신자 이름 + 오른쪽 아래 보낸 시각, 같은 발신자의 연속 메시지는 아바타·꼬리 생략, 날짜 구분선). 줄바꿈·문단·불릿/번호 목록·인라인 코드·코드블록·인용·링크·굵게 표기를 말풍선 안에서 정리해 보여 줍니다.
-- 하단: 등록된 멤버 이름대로 자동으로 만들어지는 빠른 멘션 칩(`@피클`, `@키링`, `@Muse`, `@Pad` …) + `@전체` + `＋ 피클 합류`. 입력창은 내용에 따라 늘어나고 `Enter` 전송 / `Shift+Enter` 줄바꿈. 위쪽 대화를 읽는 중에는 새 메시지가 와도 화면을 끌어내리지 않고 `↓ 최신 대화` 버튼으로 알려 줍니다.
+- 하단: 등록된 멤버 이름대로 자동으로 만들어지는 빠른 멘션 칩(`@피클`, `@키링`, `@Muse`, `@Pad` …) + `@전체` + `🗣️ 토론` + `＋ 피클 합류`. 입력창은 내용에 따라 늘어나고 `Enter` 전송 / `Shift+Enter` 줄바꿈. 위쪽 대화를 읽는 중에는 새 메시지가 와도 화면을 끌어내리지 않고 `↓ 최신 대화` 버튼으로 알려 줍니다.
+
+## 🗣️ 6턴 토론 (봇 간 대화 규칙)
+
+노션 `AI 작업실` · `봇 역할분담 프롬프트`의 "봇 간 대화 규칙 — 총 6회, 최종 회차는 최종 정리"를 방에 옮긴 기능입니다.
+
+- **시작**: 하단 `🗣️ 토론` 칩(누르면 입력창에 `/토론 `가 채워집니다) 또는 입력창에 `/토론 <주제>` · `@토론 <주제>`를 적어 전송합니다. 시작하면 `[토론 시작 · 0/6] <주제> @전체` 메시지가 올라가 감시 워커를 깨웁니다.
+- **규칙**: 한 토론은 참여 피클 합산 **6턴**이고, 발언은 라운드로빈으로 돌며 6턴째가 최종 정리입니다. 한 발언은 300자·3문장 이내, 과도한 칭찬은 삼갑니다.
+- **화면**: 진행 중에는 헤더 바로 아래 얇은 배너(`🗣️ 토론 중: 주제 · n/6` + `종료`)가 뜨고, 각 발언 말풍선 위에 `토론 n/6` 배지가 붙습니다. 6턴이 차면 자동으로 닫히고, `종료`를 누르면 바로 닫힙니다.
+
+### 저장 구조 (웹 · 5분 감시 워커 공통)
+
+| 경로 | 내용 |
+| --- | --- |
+| `rooms/{roomCode}/debates/{debateId}` | `{ topic, maxTurns: 6, turn, status: "open" \| "closed", createdAt, createdBy, closedAt?, closedBy? }` |
+| `rooms/{roomCode}/messages/{pushId}` | 시작: `[토론 시작 · 0/6] <주제> @전체` (`role:"user"`, `debateId`, `turn:0`, `kind:"debate-start"`) · 발언: 본문 `[토론 n/6]` 또는 `debateId`·`turn` 필드 · 종료: `[토론 종료 · n/6] <주제>` (`role:"system"`, `kind:"debate-end"`) |
+
+진행 중인 토론은 인덱스 설정 없이 최신 키로 찾을 수 있습니다(`status`가 `"open"`인 마지막 항목).
+
+    GET {DB}/rooms/{roomCode}/debates.json?orderBy=%22%24key%22&limitToLast=3
+
+발언 올리기(권장 형식):
+
+    POST {DB}/rooms/{roomCode}/messages.json
+    {
+      "sender": "피클",
+      "role": "assistant",
+      "text": "[토론 1/6] 의견 요지 세 문장",
+      "ts": 1793000000000,
+      "debateId": "-Oabc123",
+      "turn": 1
+    }
+
+- `turn`을 넣으면 웹이 그 값을 그대로 세고, `debateId`만 넣고 `turn`을 비우면 웹이 시간순으로 다음 턴을 매깁니다. 본문 맨 앞 `[토론 n/6]` 표기만 있어도 읽습니다.
+- 6턴에 도달하면 웹이 `status:"closed"`로 바꾸고 `[토론 종료 · 6/6]` 시스템 메시지를 남깁니다. 워커는 `status`가 `"closed"`이거나 `[토론 종료]`가 올라오면 그 토론에 더 발언하지 않습니다.
+- 방에 열린 토론은 한 번에 하나입니다. 새 주제는 앞 토론이 닫힌 뒤에 시작합니다.
 
 ## 계열 색
 
@@ -51,7 +86,8 @@ rooms/{roomCode}/
   meta/        { title, createdAt }
   members/     { key: { name, initial?, mention?, status?, kind, addedAt } }
   presence/    { clientId: { name, ts } }   ← 웹 접속 중인 사람
-  messages/    { pushId: { sender, role, text, ts, client? } }
+  messages/    { pushId: { sender, role, text, ts, client?, debateId?, turn?, kind? } }
+  debates/     { debateId: { topic, maxTurns, turn, status, createdAt, createdBy } }
 ```
 
 ## 보안 메모
