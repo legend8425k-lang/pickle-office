@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
 <title>합동 비서실</title>
-<meta name="theme-color" content="#F2E9D4" />
+<meta name="theme-color" content="#BACEE0" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%8F%A2%3C/text%3E%3C/svg%3E" />
@@ -79,77 +79,36 @@
   .app{display:flex; flex-direction:column; height:100dvh; max-width:880px; margin:0 auto; position:relative; background:var(--bg);}
 
   .top{
-    display:flex; align-items:center; gap:12px; padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
-    border-bottom:1px solid rgba(120,100,70,.35);
-    background:linear-gradient(180deg, rgba(251,247,236,.96), rgba(242,233,212,.82));
+    display:flex; align-items:center; gap:10px;
+    padding:calc(9px + env(safe-area-inset-top)) 10px 9px 14px;
+    border-bottom:1px solid rgba(60,80,100,.14);
+    background:rgba(186,206,224,.92);
     backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     position:relative; z-index:5;
   }
-  .top .mark{
-    width:38px; height:38px; border-radius:12px; display:grid; place-items:center; font-size:19px; flex:0 0 auto;
-    background:linear-gradient(160deg,#DED0BA,#C19A6B); border:1px solid var(--line);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+  .top .ttl{
+    display:flex; align-items:center; gap:7px; min-width:0; flex:1;
+    padding:0; border:0; background:none; cursor:pointer; text-align:left; color:#1D2A33;
   }
-  .top .ttl{min-width:0; flex:1;}
-  .top .eyebrow{font-size:9.5px; letter-spacing:2.4px; color:var(--gold); opacity:.85; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .top h1{margin:2px 0 0; font-size:16.5px; letter-spacing:-.2px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .top .right{display:flex; align-items:center; gap:8px; flex:0 0 auto;}
-  .conn{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); white-space:nowrap;}
-  .conn i{width:7px; height:7px; border-radius:50%; background:var(--muted); display:block; transition:.25s;}
-  .conn.on i{background:var(--green); box-shadow:0 0 0 3px rgba(46,125,79,.18);}
-  .conn.off i{background:var(--red); box-shadow:0 0 0 3px rgba(179,38,30,.15);}
+  .top .ttl:focus-visible{outline:2px solid rgba(29,42,51,.35); outline-offset:3px; border-radius:8px;}
+  .top h1{
+    margin:0; font-size:16.5px; letter-spacing:-.4px; font-weight:700; color:#1D2A33;
+    font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .top .cnt{font-size:13.5px; font-weight:600; color:rgba(29,42,51,.45); line-height:1; flex:0 0 auto;}
+  .top .live{width:6px; height:6px; border-radius:50%; display:block; flex:0 0 auto; background:var(--green); transition:background .25s;}
+  .top .live.idle{background:rgba(29,42,51,.28);}
+  .top .live.off{background:var(--red);}
+  .top .right{display:flex; align-items:center; gap:2px; flex:0 0 auto;}
   .iconbtn{
-    width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:var(--panel);
-    color:var(--text); font-size:17px; display:grid; place-items:center; cursor:pointer;
+    width:36px; height:36px; padding:0; border:0; border-radius:50%; background:transparent;
+    color:#2B3A46; display:grid; place-items:center; cursor:pointer;
+    -webkit-appearance:none; appearance:none;
   }
-  .iconbtn:active{transform:scale(.95);}
+  .iconbtn:active{background:rgba(43,58,70,.1);}
+  .iconbtn svg{width:21px; height:21px; display:block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
 
-  /* ══ 멤버 스트립 (계열별 색·그룹) ══ */
-  .members{
-    display:flex; align-items:flex-end; gap:14px; overflow-x:auto; padding:8px 14px 10px; scrollbar-width:none;
-    border-bottom:1px solid rgba(120,100,70,.3);
-    background:linear-gradient(180deg, rgba(222,208,186,.42), rgba(222,208,186,.26));
-    -webkit-overflow-scrolling:touch;
-  }
-  .members::-webkit-scrollbar{display:none;}
-  .mgroup{flex:0 0 auto; display:flex; flex-direction:column; gap:4px;}
-  .mgtitle{display:flex; align-items:center; gap:4px; padding-left:3px; font-size:9.5px; font-weight:700; letter-spacing:.5px; color:var(--fink,var(--muted));}
-  .mgtitle i{width:6px; height:6px; border-radius:50%; display:block; background:linear-gradient(160deg,var(--f1,#C19A6B),var(--f2,#9A7B4F));}
-  .mgpills{display:flex; gap:6px; align-items:center;}
-  .mtail{justify-content:flex-end;}
-  .member{
-    flex:0 0 auto; position:relative; display:flex; align-items:center; gap:7px; padding:5px 10px 5px 9px;
-    border-radius:999px; border:1px solid var(--fline,var(--line)); background:var(--fsoft,rgba(251,247,236,.95));
-    cursor:pointer; transition:transform .12s, box-shadow .12s;
-  }
-  .member:active{transform:scale(.97);}
-  .member::before{
-    content:''; position:absolute; left:0; top:9px; bottom:9px; width:3px; border-radius:0 3px 3px 0;
-    background:linear-gradient(180deg,var(--f1,#C19A6B),var(--f2,#9A7B4F));
-  }
-  .member .av{
-    width:26px; height:26px; border-radius:50%; display:grid; place-items:center; flex:0 0 auto;
-    font-size:12.5px; font-weight:700; position:relative;
-    background:linear-gradient(160deg,var(--f1,#C19A6B),var(--f2,#9A7B4F)); color:var(--fav-ink,#FFF7ED);
-    box-shadow:0 0 0 2px #FFF, 0 0 0 3px var(--f2,#9A7B4F);
-  }
-  .member .av .dot{position:absolute; right:-2px; bottom:-2px; width:9px; height:9px; border-radius:50%; border:2px solid #F6EFDE; background:var(--muted);}
-  .member .av .dot.online{background:var(--green);}
-  .member .av .dot.working{background:#B8860B; animation:pulse 1.6s infinite;}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  .member .mtxt{min-width:0;}
-  .member .nm{font-size:12.5px; font-weight:700; white-space:nowrap; line-height:1.3; color:var(--text);}
-  .member .st2{display:flex; align-items:center; gap:4px;}
-  .member .st{font-size:10px; color:var(--muted); white-space:nowrap;}
-  .member .st.online{color:var(--green);}
-  .member .st.working{color:#B8860B;}
-  .member.self .nm{color:var(--fink,var(--text));}
-  .member.add{
-    border-style:dashed; border-color:var(--line); color:var(--muted); background:rgba(251,247,236,.6);
-    padding:8px 12px; font-size:12px;
-  }
-  .member.add::before{display:none;}
-  .member.add:active{background:var(--panel2);}
 
   /* ══ 타임라인 (카카오톡 채팅방 스타일) ══ */
   .timeline{
@@ -414,7 +373,6 @@
     .grab{display:none;}
     .kbdhint{display:block; text-align:right; font-size:10.5px; color:#9A8A72; padding:0 6px 4px;}
     .msg .mbody{max-width:min(72%,540px);}
-    .members{flex-wrap:wrap; overflow-x:visible; row-gap:10px;}
   }
   @media (min-width:900px){
     body{overflow:auto;}
@@ -424,19 +382,17 @@
     }
     .timeline{padding:20px 18px 18px;}
     .composer{padding:10px 18px calc(12px + env(safe-area-inset-bottom));}
-    .members{padding:11px 18px 12px;}
   }
   /* 좁은 화면: 상단 머리글·대화 여백을 줄여 한 줄로 유지 */
   @media (max-width:430px){
-    .top{gap:9px; padding:calc(8px + env(safe-area-inset-top)) 12px 8px;}
-    .top .mark{width:34px; height:34px; font-size:17px;}
-    .top .eyebrow{font-size:8.5px; letter-spacing:1.3px;}
+    .top{gap:8px; padding:calc(8px + env(safe-area-inset-top)) 8px 8px 12px;}
     .top h1{font-size:15.5px;}
+    .iconbtn{width:34px; height:34px;}
+    .iconbtn svg{width:20px; height:20px;}
     .timeline{padding:12px 10px 12px;}
     .msg .mbody{max-width:min(80%,520px);}
     .msg .who{width:32px; height:32px; font-size:12px;}
     .bubble{font-size:14.6px; padding:8px 11px;}
-    .members{padding:7px 12px 9px; gap:12px;}
   }
 </style>
 </head>
@@ -476,19 +432,18 @@
 <!-- ══ 앱 ══ -->
 <div class="app hidden" id="app">
   <header class="top">
-    <div class="mark">🏢</div>
-    <div class="ttl">
-      <div class="eyebrow">PICKLE OFFICE</div>
-      <h1>합동 비서실</h1>
+    <div class="ttl" id="roomTitle" role="button" tabindex="0" title="비서실 멤버 보기" aria-label="비서실 멤버 보기">
+      <h1>합동 비서실</h1><span class="cnt" id="memberCnt"></span><i class="live idle" id="liveDot" aria-hidden="true"></i>
     </div>
     <div class="right">
-      <div class="conn" id="conn"><i></i><span>연결 중</span></div>
-      <button class="iconbtn" id="lockBtn" aria-label="잠그기" title="잠그기">🔒</button>
-      <button class="iconbtn" id="openSheet" aria-label="비서실 설정" title="비서실 설정">⚙︎</button>
+      <button class="iconbtn" id="lockBtn" type="button" aria-label="잠그기" title="잠그기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.6" width="14" height="9.6" rx="2.8"/><path d="M8.4 10.6V7.8a3.6 3.6 0 0 1 7.2 0v2.8"/></svg>
+      </button>
+      <button class="iconbtn" id="openSheet" type="button" aria-label="비서실 설정" title="비서실 설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h16"/></svg>
+      </button>
     </div>
   </header>
-
-  <div class="members" id="members"></div>
 
   <main class="timeline" id="timeline">
     <div id="msgs"></div>
@@ -554,11 +509,12 @@
   <div class="step">
     <div class="n">4</div>
     <div class="body">
-      <b>멤버로 등록</b> — 아래에 이름을 넣으면 상단 멤버 줄과 하단 <code>@멘션</code> 칩에 바로 추가됩니다.
+      <b>멤버로 등록</b> — 아래에 이름을 넣으면 하단 <code>@멘션</code> 칩에 바로 추가됩니다.
       <div class="addrow" style="margin-top:9px">
         <input id="newMember" placeholder="합류할 피클 이름" />
         <button id="addMember">추가</button>
       </div>
+      <button type="button" id="manageMembers" style="margin-top:10px; padding:0; border:0; background:none; color:#800020; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:underline;">명단 관리 · 삭제</button>
     </div>
   </div>
 
@@ -1065,9 +1021,10 @@
   }
 
   function setConn(state, label) {
-    var el = $('conn');
-    el.className = 'conn' + (state === 'on' ? ' on' : state === 'off' ? ' off' : '');
-    el.querySelector('span').textContent = label;
+    var dot = $('liveDot');
+    if (!dot) return;
+    dot.className = 'live' + (state === 'on' ? '' : state === 'off' ? ' off' : ' idle');
+    dot.title = label;
   }
 
   /* ── 멤버 ───────────────────────────────────────────── */
@@ -1083,76 +1040,25 @@
     return 'idle';
   }
 
-  function memberPillHTML(o) {
-    var fam = o.fam || DEFAULT_FAMILY;
-    var st = o.st || 'idle';
-    var mentionAttr = o.mention ? ' data-mention="' + esc(o.mention) + '"' : '';
-    return '<div class="member ' + famCls(fam) + (o.self ? ' self' : '') + '"' + mentionAttr +
-      ' title="' + esc(o.title || '') + '" role="button" tabindex="0">' +
-      '<div class="av">' + esc(o.initial) + '<span class="dot ' + st + '"></span></div>' +
-      '<div class="mtxt">' +
-        '<div class="nm">' + esc(o.name) + '</div>' +
-        '<div class="st2"><span class="st ' + st + '">' + esc(o.stLabel) + '</span></div>' +
-      '</div></div>';
-  }
-
+  /* 헤더는 제목·인원수·연결 점만 두고, 멤버 상태는 하단 @멘션 칩으로 대신 보여 준다. */
   function renderMembers() {
-    var host = $('members');
     var keys = sortedMemberKeys();
     var onlineCount = 0;
-    var groups = [];
-
     keys.forEach(function (key) {
-      var m = membersCache[key] || {};
-      var fam = familyOfMember(key, m);
-      var st = statusOf(key, m);
-      if (st === 'online') onlineCount++;
-      var g = groups[groups.length - 1];
-      if (!g || g.fam !== fam) { g = { fam: fam, items: [] }; groups.push(g); }
-      g.items.push({ key: key, m: m, fam: fam, st: st });
+      if (statusOf(key, membersCache[key] || {}) === 'online') onlineCount++;
     });
-
-    var html = '';
-    groups.forEach(function (g) {
-      html += '<div class="mgroup ' + famCls(g.fam) + '">' +
-        '<div class="mgtitle" title="' + famLabel(g.fam) + ' 계열"><i></i>' + famLabel(g.fam) + '</div>' +
-        '<div class="mgpills">';
-      g.items.forEach(function (it) {
-        var m = it.m;
-        var stLabel = it.st === 'online' ? '온라인' : it.st === 'working' ? '작업 중' : '대기';
-        var handle = mentionOf(m);
-        html += memberPillHTML({
-          fam: it.fam, st: it.st, stLabel: stLabel,
-          initial: m.initial || initialOf(m.name),
-          name: m.name || '이름 없음',
-          mention: handle ? '@' + handle : '',
-          title: (m.name || '') + ' · ' + famLabel(it.fam) + ' 계열 · ' + stLabel + ' · 눌러서 멘션'
-        });
-      });
-      html += '</div></div>';
-    });
-
     if (presenceCache[clientId]) onlineCount++;
-    var myFam = familyOf(myName);
-    html += '<div class="mgroup mtail"><div class="mgpills">' +
-      memberPillHTML({
-        fam: myFam, self: true,
-        st: (presenceCache[clientId] || connected) ? 'online' : 'idle',
-        stLabel: '본인',
-        initial: initialOf(myName),
-        name: myName,
-        title: myName + ' · ' + famLabel(myFam) + ' 계열 · 본인'
-      }) +
-      '<button class="member add" id="memberAdd" type="button">＋ 피클 추가</button>' +
-      '</div></div>';
-
-    host.innerHTML = html;
 
     renderChips();
     if (addSheet && addSheet.classList.contains('show')) renderAddList();
 
-    var eyebrow = document.querySelector('.top .eyebrow');
-    if (eyebrow) eyebrow.textContent = 'PICKLE OFFICE · ' + keys.length + '명 · ' + onlineCount + ' 온라인';
+    var cnt = $('memberCnt');
+    if (cnt) {
+      cnt.textContent = keys.length ? String(keys.length) : '';
+      cnt.title = keys.length + '명 · ' + onlineCount + ' 온라인';
+    }
+    var el = $('roomTitle');
+    if (el) el.title = '합동 비서실 · ' + keys.length + '명 · ' + onlineCount + ' 온라인 · 눌러서 멤버 보기';
   }
 
   /* 등록된 멤버 목록대로 하단 @멘션 칩을 그린다(＋ 합류 칩은 항상 마지막) */
@@ -1375,21 +1281,22 @@
     insertMention(btn.getAttribute('data-mention'));
   });
 
-  /* 멤버 알약을 누르면 그 멤버의 @멘션이 입력창에 들어간다 */
-  $('members').addEventListener('click', function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (t.closest('#memberAdd')) { openAddSheet(); return; }
-    var pill = t.closest('.member[data-mention]');
-    if (!pill) return;
-    insertMention(pill.getAttribute('data-mention'));
-  });
-  $('members').addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    var t = e.target;
-    if (!t || !t.closest || !t.closest('.member[data-mention]')) return;
+  /* 헤더의 제목·인원수를 누르면 명단 관리(추가·삭제) 시트를 연다. */
+  var titleBtn = $('roomTitle');
+  if (titleBtn) {
+    titleBtn.addEventListener('click', function () { openAddSheet(); });
+    titleBtn.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      openAddSheet();
+    });
+  }
+
+  /* 명단 관리(추가·삭제) 시트는 ⚙ 설정 시트 4번에서도 연다. */
+  var manageBtn = $('manageMembers');
+  if (manageBtn) manageBtn.addEventListener('click', function (e) {
     e.preventDefault();
-    insertMention(t.closest('.member[data-mention]').getAttribute('data-mention'));
+    openAddSheet();
   });
 
   /* ── 시트 ───────────────────────────────────────────── */
